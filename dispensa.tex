@@ -1,0 +1,277 @@
+% Dispensa di Matematica finanziaria
+% Riscrittura delle slide del prof. L. V. Ballestra
+% Compilazione: make   (oppure: Rscript R/figure.R && latexmk -pdf dispensa.tex)
+
+\documentclass[11pt,a4paper,oneside,openany]{book}
+
+% ---------------------------------------------------------------------
+% Lingua, caratteri, impaginazione
+% ---------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage[scale=MatchLowercase]{cascadia-code}  % font monospazio
+\usepackage[final]{microtype}
+\usepackage[a4paper,top=2.6cm,bottom=2.8cm,inner=2.7cm,outer=2.7cm,headheight=14pt]{geometry}
+\usepackage{setspace}
+\setstretch{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em plus 0.15em}
+
+% ---------------------------------------------------------------------
+% Matematica
+% ---------------------------------------------------------------------
+\usepackage{amsmath,amssymb,amsthm,mathtools,bm}
+\usepackage{cancel}
+\numberwithin{equation}{chapter}  % solo le formule richiamate nel testo sono numerate
+\allowdisplaybreaks[2]
+
+% ---------------------------------------------------------------------
+% Grafica, colori, tabelle, codice
+% ---------------------------------------------------------------------
+\usepackage{graphicx}
+\graphicspath{{figure/}}
+\usepackage[dvipsnames,table]{xcolor}
+\usepackage{booktabs,array,tabularx}
+\usepackage{caption}
+% didascalie: solo testo (senza "Figura n"), corpo piccolo, grigio
+\DeclareCaptionFont{grigio}{\color{grigio}}
+\captionsetup{font={footnotesize,grigio},labelformat=empty,labelsep=none,
+  format=plain,margin=1.5cm}
+\usepackage{float}
+\usepackage{flafter}  % le figure non precedono mai il testo che le cita
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,patterns}
+\usepackage{enumitem}
+\setlist{itemsep=0.15em,topsep=0.3em}
+\usepackage{listings}
+\usepackage{needspace}
+
+\definecolor{blu}{HTML}{2A78D6}
+\definecolor{arancio}{HTML}{EB6834}
+\definecolor{acqua}{HTML}{1BAF7A}
+\definecolor{rosso}{HTML}{E34948}
+\definecolor{viola}{HTML}{6250D6}
+\definecolor{inchiostro}{HTML}{0B0B0B}
+\definecolor{grigio}{HTML}{52514E}
+\definecolor{grigiochiaro}{HTML}{E4E3DF}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  keywordstyle=\color{blu}\bfseries,
+  commentstyle=\color{acqua!70!black}\itshape,
+  stringstyle=\color{arancio!80!black},
+  frame=single, rulecolor=\color{grigiochiaro},
+  backgroundcolor=\color{grigiochiaro!25},
+  columns=fullflexible, keepspaces=true,
+  breaklines=true, showstringspaces=false,
+  xleftmargin=0.3em, xrightmargin=0.3em,
+  aboveskip=0.8em, belowskip=0.6em
+}
+\lstdefinelanguage{Octave}{
+  morekeywords={function,endfunction,return,end,endif,endfor,endwhile,
+    if,else,elseif,while,for,switch,case,otherwise,clear,all,pkg,load},
+  sensitive=true, morecomment=[l]\%, morecomment=[l]\#, morestring=[m]'
+}
+
+% ---------------------------------------------------------------------
+% Riquadri
+% ---------------------------------------------------------------------
+\usepackage[most]{tcolorbox}
+\tcbuselibrary{breakable}
+
+% Formula fondamentale: \begin{formula}[Titolo] ... \end{formula}
+\newtcolorbox{formula}[1][]{
+  enhanced,
+  colback=blu!6, colframe=blu!75!black,
+  boxrule=0.9pt, arc=2pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=white,
+  attach boxed title to top left={xshift=8pt,yshift=-2mm},
+  boxed title style={colback=blu!75!black, arc=1pt, boxrule=0pt},
+  title={\ifstrempty{#1}{Formula fondamentale}{#1}}
+}
+
+% Approfondimento (contenuto non presente nelle slide)
+\newtcolorbox{approfondimento}[1][]{
+  enhanced, breakable,
+  colback=acqua!6, colframe=acqua!65!black,
+  boxrule=0.6pt, arc=2pt, leftrule=3pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=acqua!40!black,
+  colbacktitle=acqua!18,
+  title={Approfondimento\ifstrempty{#1}{}{: #1}}
+}
+
+% Correzione di un errore o di un'imprecisione delle slide
+\newtcolorbox{correzione}[1][]{
+  enhanced, breakable,
+  colback=arancio!6, colframe=arancio!80!black,
+  boxrule=0.6pt, arc=2pt, leftrule=3pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=arancio!35!black,
+  colbacktitle=arancio!18,
+  title={Correzione rispetto alle slide\ifstrempty{#1}{}{: #1}}
+}
+
+% Sezioni (e sottosezioni) di approfondimento: titolo normale, preceduto
+% dall'etichetta "APPROFONDIMENTO" (solo nel testo, non in indice e testatine).
+\newcommand{\etichettaapprofondimento}{%
+  {\footnotesize\bfseries\MakeUppercase{Approfondimento}}\par\nobreak\vskip0.2em\nobreak}
+% #1: etichetta (\label), #2: titolo. L'etichetta va registrata dentro il
+% gruppo, subito dopo il titolo, altrimenti prende il numero precedente.
+\newcommand{\sezioneapprofondimento}[2]{%
+  \begingroup
+  \titleformat{\section}{\normalfont\color{inchiostro}\etichettaapprofondimento\Large\bfseries}%
+    {\color{blu}\thesection}{0.8em}{}%
+  \section{#2}%
+  \label{#1}%
+  \endgroup}
+\newcommand{\sottosezioneapprofondimento}[2]{%
+  \begingroup
+  \titleformat{\subsection}{\normalfont\color{inchiostro}\etichettaapprofondimento\large\bfseries}%
+    {\color{blu}\thesubsection}{0.8em}{}%
+  \subsection{#2}%
+  \label{#1}%
+  \endgroup}
+
+% Esempio numerico (stesso stile di approfondimenti e correzioni, in grigio)
+\newtcolorbox{esempio}[1][]{
+  enhanced, breakable,
+  colback=grigio!5, colframe=grigio!80,
+  boxrule=0.6pt, arc=2pt, leftrule=3pt,
+  left=6pt, right=6pt, top=4pt, bottom=4pt,
+  before skip=0.9em, after skip=0.9em,
+  fonttitle=\bfseries\small, coltitle=inchiostro,
+  colbacktitle=grigio!15,
+  title={Esempio\ifstrempty{#1}{}{: #1}}
+}
+
+% ---------------------------------------------------------------------
+% Enunciati
+% ---------------------------------------------------------------------
+\newtheoremstyle{dispensa}{0.8em}{0.8em}{\itshape}{}{\bfseries}{.}{0.5em}{}
+\theoremstyle{dispensa}
+\newtheorem{definizione}{Definizione}[chapter]
+\newtheorem{teorema}[definizione]{Teorema}
+\newtheorem{proposizione}[definizione]{Proposizione}
+\newtheorem{lemma}[definizione]{Lemma}
+\newtheoremstyle{nota}{0.6em}{0.6em}{}{}{\bfseries}{.}{0.5em}{}
+\theoremstyle{nota}
+\newtheorem*{osservazione}{Osservazione}
+\renewcommand{\qedsymbol}{$\blacksquare$}
+\renewcommand{\proofname}{Dimostrazione}
+
+% ---------------------------------------------------------------------
+% Macro
+% ---------------------------------------------------------------------
+\newcommand{\dd}{\mathrm{d}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Ex}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Norm}{\mathcal{N}}
+\newcommand{\G}{\mathcal{G}}
+\newcommand{\ind}{\mathbf{1}}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\Cov}{Cov}
+\DeclareMathOperator{\Corr}{Corr}
+\DeclareMathOperator{\sd}{sd}
+\DeclareMathOperator{\Payoff}{Payoff}
+\newcommand{\pd}[2]{\frac{\partial #1}{\partial #2}}
+\newcommand{\pdd}[2]{\frac{\partial^2 #1}{\partial #2^2}}
+\newcommand{\Smax}{S_{\max}}
+
+% ---------------------------------------------------------------------
+% Titoli, testatine, collegamenti
+% ---------------------------------------------------------------------
+\makeatletter
+\newcommand{\etichettacap}{\@chapapp}
+\makeatother
+\usepackage{titlesec}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{inchiostro}}
+  {\large\color{blu}\MakeUppercase{\etichettacap}~\thechapter}
+  {0.4em}{\Huge}[\vspace{0.3em}{\color{blu}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-20pt}{24pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{inchiostro}}{\color{blu}\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{inchiostro}}{\color{blu}\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{grigio}}{\thesubsubsection}{0.8em}{}
+\setcounter{secnumdepth}{2}  % sotto-sotto-paragrafi senza numero
+\setcounter{tocdepth}{2}
+
+% Niente titoli o riquadri "orfani" in fondo alla pagina: se non c'e' spazio
+% per il titolo e qualche riga del contenuto, l'elemento passa alla pagina
+% successiva.
+\usepackage{etoolbox}
+% Il controllo non si fa subito dopo un altro titolo (\if@nobreak): li'
+% creerebbe un'interruzione fra i due titoli; basta quello del primo titolo,
+% che riserva spazio anche per un secondo titolo.
+\makeatletter
+\newcommand{\spaziominimo}[1]{\if@nobreak\else\Needspace{#1\baselineskip}\fi}
+\makeatother
+\pretocmd{\section}{\spaziominimo{15}}{}{}
+\pretocmd{\subsection}{\spaziominimo{11}}{}{}
+\pretocmd{\subsubsection}{\spaziominimo{7}}{}{}
+% il riquadro di una formula resta sulla stessa pagina della frase che lo introduce
+\BeforeBeginEnvironment{formula}{\nopagebreak}
+\BeforeBeginEnvironment{esempio}{\spaziominimo{8}}
+\BeforeBeginEnvironment{approfondimento}{\spaziominimo{8}}
+\BeforeBeginEnvironment{correzione}{\spaziominimo{8}}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\renewcommand{\sectionmark}[1]{\markright{\thesection\ #1}}
+\fancyhead[L]{\small\color{grigio}\ifnum\value{chapter}>0 \etichettacap~\thechapter\fi}
+\fancyhead[R]{\small\color{grigio}\nouppercase{\rightmark}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{{\color{grigiochiaro}\hrule height\headrulewidth}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+\hypersetup{pdftitle={Matematica finanziaria - Dispensa},
+            pdfauthor={Dalle slide del prof. L. V. Ballestra}}
+\usepackage[italian,nameinlink,noabbrev]{cleveref}
+
+% Valori numerici prodotti dagli script R
+\input{figure/val-fd-instabile}
+\input{figure/val-fd-rapporti}
+\input{figure/val-iv}
+\input{figure/val-basket}
+\input{figure/val-binomiale}
+\input{figure/val-binomiale-put}
+\input{figure/val-greche}
+\input{figure/val-varianza}
+\input{figure/val-cn}
+
+% =====================================================================
+\begin{document}
+
+\frontmatter
+\input{capitoli/frontespizio}
+\tableofcontents
+\input{capitoli/premessa}
+
+\mainmatter
+\input{capitoli/cap01-richiami}
+\input{capitoli/cap02-probabilita}
+\input{capitoli/cap03-black-scholes}
+\input{capitoli/cap04-differenze-finite}
+\input{capitoli/cap05-complementi}
+\input{capitoli/cap06-cev-monte-carlo}
+\input{capitoli/cap07-basket}
+
+\clearpage
+\appendix
+\input{capitoli/app-formulario}
+\input{capitoli/app-octave}
+\input{capitoli/app-soluzioni}
+\input{capitoli/app-correzioni}
+
+\end{document}

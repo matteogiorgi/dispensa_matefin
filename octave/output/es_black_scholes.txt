@@ -1,0 +1,5 @@
+call = 13.0203   put = 10.1234
+        Delta     Gamma     Theta      Vega       Rho
+call   0.5869   0.01263   -6.7947   37.9012   45.6648
+put   -0.3933   0.01263   -3.9990   37.9012  -49.4581
+residuo della PDE (call): 8.9e-16

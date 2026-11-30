@@ -1,0 +1,118 @@
+\chapter{Premessa}
+
+\section*{Come è organizzata la dispensa}
+
+I sette capitoli corrispondono, nell'ordine, alle sette raccolte di
+slide del corso:
+
+\begin{enumerate}
+  \item richiami di matematica finanziaria classica, metodi numerici per
+        equazioni differenziali ordinarie, portafogli, vendite allo
+        scoperto e arbitraggio;
+  \item probabilità e processi stocastici: processo di Wiener, formula
+        di Itô, moto browniano geometrico;
+  \item derivati (future e opzioni) e modello di Black--Scholes:
+        equazione alle derivate parziali, formula di prezzo, modello
+        binomiale, misura martingala equivalente, metodo Monte Carlo,
+        dividendi;
+  \item approssimazione alle differenze finite dell'equazione di
+        Black--Scholes (schemi esplicito e implicito);
+  \item complementi: opzioni bermuda e americane, parità put-call,
+        volatilità implicita e metodo di bisezione, modelli CEV e di
+        Heston, opzioni barriera;
+  \item simulazione Monte Carlo del modello CEV;
+  \item simulazione Monte Carlo di un'opzione basket.
+\end{enumerate}
+
+Rispetto alle slide sono stati aggiunti, sempre segnalati come
+approfondimenti, il modello binomiale a più periodi, le greche, la
+riduzione della varianza nel metodo Monte Carlo e lo schema di
+Crank--Nicolson. Ogni capitolo si chiude con alcune \emph{domande di
+verifica}.
+
+In appendice si trovano un \emph{formulario} con le formule
+fondamentali, il \emph{codice Octave} completo di tutti i metodi
+(testato), le \emph{soluzioni} delle domande di verifica e l'elenco di
+tutte le \emph{correzioni} apportate al materiale originale.
+
+\section*{Convenzioni grafiche}
+
+\begin{formula}
+Le formule più importanti, da ricordare, sono racchiuse in un riquadro
+come questo.
+\end{formula}
+
+\begin{approfondimento}
+I riquadri di questo tipo contengono contenuti che \emph{non} sono nelle
+slide: dimostrazioni complete, verifiche numeriche, osservazioni che
+aiutano a capire. Si possono saltare in prima lettura.
+\end{approfondimento}
+
+\begin{correzione}
+I riquadri di questo tipo segnalano un errore o un'imprecisione delle
+slide, con la versione corretta.
+\end{correzione}
+
+\begin{esempio}
+Gli esempi numerici sono racchiusi in un riquadro grigio come questo.
+\end{esempio}
+
+Quando un approfondimento occupa un'intera sezione o sottosezione, il
+suo titolo è preceduto dall'etichetta \textbf{\footnotesize
+APPROFONDIMENTO}, come nella \cref{sec:binomiale-n} sul modello binomiale a più
+periodi.
+
+\section*{Notazioni}
+
+\begin{itemize}
+  \item $S$, $S(t)$ o $S_t$: prezzo del sottostante; $E$ (o $K$): prezzo
+        di esercizio (\emph{strike}); $T$: scadenza; $r$: tasso privo di
+        rischio composto continuamente; $q$: tasso di dividendo continuo.
+  \item $\Ex[\cdot]$: valore atteso; $\Prob$: probabilità; $\Var$,
+        $\Cov$, $\Corr$: varianza, covarianza, correlazione.
+  \item $\Norm(m, \sigma)$: distribuzione normale con media $m$ e
+        \emph{deviazione standard} $\sigma$ (convenzione delle slide:
+        il secondo parametro è la deviazione standard, non la varianza).
+  \item $N(x)$: funzione di ripartizione della normale standard; $n(x)$:
+        la sua densità.
+  \item I numeri decimali usano la virgola: $0{,}05$.
+\end{itemize}
+
+\section*{Materiale didattico e software}
+
+Secondo il docente, le slide e il materiale da lui fornito bastano per
+superare l'esame. Il libro di testo consigliato è L.~Ballestra,
+\emph{Matematica Finanziaria}, McGraw-Hill Create, 2019 (ISBN
+9781307461459). Per approfondire la teoria sono consigliati anche
+F.~Menoncin, \emph{Mercati finanziari e gestione del rischio}, ISEDI,
+2006, e J.~Hull, \emph{Options, Futures, and Other Derivatives},
+Pearson, senza un'edizione particolare. Sul sito del corso sono
+disponibili le slide e alcuni programmi usati in laboratorio.
+
+\Needspace{14\baselineskip}
+In questa dispensa tutto il codice è scritto per \emph{GNU Octave}, un
+software libero per il calcolo scientifico e l'analisi numerica. Octave
+rende molto semplici le operazioni su vettori e matrici, ed è quindi
+adatto anche alla finanza, per l'analisi dei dati e la modellazione. Un
+confronto con Python (libreria NumPy):
+\nopagebreak
+\begin{lstlisting}[language=Octave]
+>> row = [1, 2, 3]  % vettore riga
+>> product = row * col  % prodotto riga per colonna (col vettore colonna)
+\end{lstlisting}
+
+\begin{lstlisting}[language=Python]
+>>> import numpy as np
+>>> row = np.array([1, 2, 3])
+>>> product = np.dot(row, col)   # prodotto scalare fra array 1D
+>>> product = row @ col          # se row ha forma (1, n) e col (n, 1)
+\end{lstlisting}
+
+\begin{correzione}
+Una versione della slide scrive \texttt{np.array([1 2 3])}: in Python
+gli elementi di una lista vanno separati da virgole,
+\texttt{np.array([1, 2, 3])}; senza virgole si ha un errore di sintassi.
+\end{correzione}
+
+Nella dispensa i frammenti di codice delle slide sono riportati in
+Octave; i grafici sono invece prodotti in R.

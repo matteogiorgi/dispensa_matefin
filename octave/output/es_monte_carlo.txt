@@ -1,0 +1,4 @@
+prezzo esatto             14.2313
+MC semplice               14.0311  (err. std. 0.2259, IC 95%: [13.588, 14.474])
+variabili antitetiche     14.5238  (err. std. 0.1773)
+variabile di controllo    14.3256  (err. std. 0.0863, c* = 0.676)

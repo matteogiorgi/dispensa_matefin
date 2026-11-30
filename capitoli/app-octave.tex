@@ -1,0 +1,88 @@
+\chapter{Codice Octave}
+\label{app:octave}
+
+Le slide mostrano solo alcuni frammenti di codice. Questa appendice
+raccoglie programmi completi, scritti per GNU Octave, per tutti i metodi
+della dispensa. I file sono nella cartella \texttt{octave/} accanto al
+sorgente; il codice stampato qui è esattamente quello dei file, e ogni
+programma è stato eseguito con GNU Octave 8.4. Sotto ogni esempio è
+riportato l'output ottenuto.
+
+\section*{Come usarli}
+
+\begin{itemize}
+  \item Avviare Octave nella cartella \texttt{octave/} (oppure spostarsi
+        lì con \texttt{cd}); ogni funzione è in un file con il suo nome.
+  \item La funzione \texttt{normcdf} è nel pacchetto \texttt{statistics}
+        di Octave (\texttt{corr} fa invece parte di Octave). Il pacchetto
+        si installa una volta sola con
+        \texttt{pkg install -forge statistics}; gli script che usano
+        \texttt{normcdf} lo caricano con \texttt{pkg load statistics}.
+  \item \texttt{esegui\_tutti} esegue tutti gli esempi e ne salva
+        l'output in \texttt{output/}.
+  \item I risultati Monte Carlo dipendono dal generatore di numeri
+        casuali: differiscono da quelli del testo (calcolati con R), ma
+        le differenze sono dello stesso ordine dell'errore standard. Tutti
+        gli altri risultati coincidono con quelli del testo.
+\end{itemize}
+
+\lstdefinestyle{output}{basicstyle=\ttfamily\footnotesize, backgroundcolor=\color{white},
+  frame=leftline, rulecolor=\color{acqua}, framerule=2pt, xleftmargin=1em}
+\newcommand{\codice}[1]{\Needspace{8\baselineskip}\lstinputlisting[language=Octave,title={\texttt{\detokenize{#1}.m}}]{octave/#1.m}}
+\newcommand{\uscita}[1]{\Needspace{14\baselineskip}\lstinputlisting[style=output,title={Output di \texttt{\detokenize{#1}}}]{octave/output/#1.txt}}
+
+\section{Funzioni}
+
+\subsection{Formula di Black--Scholes e greche}
+\codice{bs_prezzo}
+\codice{bs_greche}
+
+\subsection{Algoritmo di Thomas}
+\codice{thomas}
+
+\subsection{Differenze finite (esplicito, implicito, Crank--Nicolson, americane)}
+\codice{fd_bs}
+
+\subsection{Albero binomiale di Cox--Ross--Rubinstein}
+\codice{binomiale}
+
+\section{Esempi}
+
+\subsection{Metodi di Eulero (\texorpdfstring{\cref{cap:richiami}}{capitolo 1})}
+\codice{es_eulero}
+\uscita{es_eulero}
+
+\subsection{Prezzi e greche (\texorpdfstring{\cref{cap:black-scholes}}{capitolo 3})}
+\codice{es_black_scholes}
+\uscita{es_black_scholes}
+
+\subsection{Monte Carlo e riduzione della varianza (\texorpdfstring{\cref{cap:black-scholes}}{capitolo 3})}
+\codice{es_monte_carlo}
+\uscita{es_monte_carlo}
+
+\subsection{Albero binomiale (\texorpdfstring{\cref{cap:black-scholes}}{capitolo 3})}
+\codice{es_binomiale}
+\uscita{es_binomiale}
+
+\subsection{Differenze finite (\texorpdfstring{\cref{cap:differenze-finite}}{capitolo 4})}
+\codice{es_differenze_finite}
+\uscita{es_differenze_finite}
+
+\subsection{Volatilità implicita (\texorpdfstring{\cref{cap:complementi}}{capitolo 5})}
+Come nelle slide si parte da $\sigma_A = 0$: in $d_1$ si divide per
+zero, ma con questi dati il numeratore vale $0{,}02$, quindi $d_1 = +\infty$
+e il prezzo è comunque corretto (vedi l'osservazione nel
+\cref{cap:complementi}).
+\codice{es_vol_implicita}
+\uscita{es_vol_implicita}
+
+\subsection{Modello CEV (\texorpdfstring{\cref{cap:cev}}{capitolo 6})}
+\codice{es_cev}
+\uscita{es_cev}
+
+\subsection{Opzione basket (\texorpdfstring{\cref{cap:basket}}{capitolo 7})}
+\codice{es_basket}
+\uscita{es_basket}
+
+\subsection{Esecuzione di tutti gli esempi}
+\codice{esegui_tutti}

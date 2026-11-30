@@ -1,0 +1,91 @@
+\chapter{Formulario}
+\label{app:formulario}
+
+Le formule fondamentali del corso, nell'ordine dei capitoli.
+
+\renewcommand{\arraystretch}{1.6}
+
+\section*{Capitolo 1 -- Richiami}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+Capitalizzazione composta & $M = C(1+i)^n$, \quad $v = \dfrac{1}{1+i}$, \quad valore attuale $= Xv^n$ \\
+Tasso nominale $i^{(m)}$ & $1 + i = \left(1 + \dfrac{i^{(m)}}{m}\right)^m$ \\
+Capitalizzazione continua & $\displaystyle\lim_{m\to\infty}\Bigl(1 + \frac{\delta}{m}\Bigr)^{mt} = e^{\delta t}$, \quad sconto $e^{-rt}$ \\
+Tasso variabile & $C' = r(t)C$, $C(0) = C_0$ $\Rightarrow$ $C(t) = C_0\exp\bigl(\int_0^t r(s)\,\dd s\bigr)$ \\
+Eulero esplicito & $y_i = y_{i-1} + \Delta t\, f(t_{i-1}, y_{i-1})$ \\
+Eulero implicito & $y_i = y_{i-1} + \Delta t\, f(t_i, y_i)$ \\
+Ordine e stabilità & $\max|e_i| \le K_T\Delta t$; \ per $x' = -ax$: esplicito stabile se $0 < \Delta t < 2/a$, implicito sempre \\
+Vendita allo scoperto & $\pi = -NS$, \quad $\dd\pi = -N\,\dd S$ \\
+Portafoglio privo di rischio & $\dd\pi = r\pi\,\dd t$, \quad $\pi(T) = \pi(t)e^{r(T-t)}$ \\
+\bottomrule
+\end{tabularx}
+
+\section*{Capitolo 2 -- Probabilità e processi stocastici}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+Normale $\Norm(m, \sigma)$ & $f(v) = \dfrac{1}{\sigma\sqrt{2\pi}}e^{-(v-m)^2/(2\sigma^2)}$; \ $\Ex[(V-m)^4] = 3\sigma^4$; \ $aV + b \sim \Norm(am+b, |a|\sigma)$ \\
+Processo di Wiener & $W_0 = 0$; incrementi indipendenti; $W_t - W_s \overset{d}{=} \sqrt{t-s}\,Z$; traiettorie continue \\
+Formula di Itô & $\dd X = a\,\dd t + b\,\dd W$ $\Rightarrow$ $\dd f = f_t\,\dd t + f_x\,\dd X + \tfrac12 b^2 f_{xx}\,\dd t$ \\
+Regole di Itô & $(\dd t)^2 = 0$, \ $\dd t\,\dd W = 0$, \ $(\dd W)^2 = \dd t$ \\
+Esempio & $\dd(W_t^2) = 2W_t\,\dd W_t + \dd t$ \\
+Moto browniano geometrico & $\dd S = \mu S\,\dd t + \sigma S\,\dd W$ $\Rightarrow$ $S_t = S_0 e^{(\mu - \sigma^2/2)t + \sigma W_t}$ \\
+Rendimento logaritmico & $\ln(S_t/S_0) \sim \Norm\bigl((\mu - \tfrac12\sigma^2)t,\ \sigma\sqrt t\bigr)$; \ $\Ex[S_t] = S_0 e^{\mu t}$ \\
+\bottomrule
+\end{tabularx}
+
+\section*{Capitolo 3 -- Derivati e Black--Scholes}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+Prezzo future & $F = S(t)e^{r(T-t)}$; \ payoff $F - S(T)$ (vendita), $S(T) - F$ (acquisto) \\
+Payoff vanilla & call $\max(S - E, 0)$, \quad put $\max(E - S, 0)$ \\
+Hedge ratio & $\Delta = \partial D/\partial S$ \\
+PDE di Black--Scholes & $D_t + (r - q)SD_S + \tfrac12\sigma^2S^2D_{SS} - rD = 0$, \quad $D(T,S) = \Payoff(S)$ \\
+Formula di Black--Scholes & $C = Se^{-q(T-t)}N(d_1) - Ee^{-r(T-t)}N(d_2)$, \\
+ & $P = Ee^{-r(T-t)}N(-d_2) - Se^{-q(T-t)}N(-d_1)$, \\
+ & $d_{1,2} = \dfrac{\ln(S/E) + (r - q \pm \frac12\sigma^2)(T-t)}{\sigma\sqrt{T-t}}$, \ $d_2 = d_1 - \sigma\sqrt{T-t}$ \\
+Modello binomiale & $d < 1 + i < u$; \ $p_u = \dfrac{1+i-d}{u-d}$, \ $p_d = \dfrac{u-(1+i)}{u-d}$; \\
+ & $D = \dfrac{p_uD_u + p_dD_d}{1+i}$ \\
+Binomiale a $n$ periodi & $D_{j,k} = \dfrac{p_uD_{j+1,k+1} + p_dD_{j+1,k}}{1+i}$ \\
+ & $D = (1+i)^{-n}\sum_k \binom{n}{k}p_u^kp_d^{\,n-k}\Payoff(Su^kd^{\,n-k})$ \\
+Cox--Ross--Rubinstein & $u = e^{\sigma\sqrt{\Delta t}}$, $d = 1/u$, $1 + i = e^{r\Delta t}$: \ prezzo $\to$ Black--Scholes per $n \to \infty$ \\
+Teorema fondamentale & non arbitraggio $\iff$ esiste una misura martingala equivalente \\
+Valore atteso scontato & $D(t,S) = e^{-r(T-t)}\Ex[\Payoff(S(T))]$ con $\dd S = (r - q)S\,\dd t + \sigma S\,\dd W$ \\
+Monte Carlo & $C_{MC} = e^{-rT}\frac{1}{N_{MC}}\sum g(Z_i)$; \ errore $\approx e^{-rT}\sd(g)/\sqrt{N_{MC}}$ \\
+Variabile di controllo & $g - c^*(X - \Ex[X])$, \ $c^* = \Cov(g,X)/\Var(X)$; \ varianza $\times(1 - \Corr(g,X)^2)$ \\
+Greche (call) & $\Delta = e^{-q\tau}N(d_1)$, \ $\Gamma = \dfrac{e^{-q\tau}n(d_1)}{S\sigma\sqrt\tau}$, \ $\rho = E\tau e^{-r\tau}N(d_2)$ \\
+PDE con le greche & $\Theta + (r - q)S\Delta + \tfrac12\sigma^2S^2\Gamma = rD$ \\
+Condizioni al contorno & $C(t,0) = 0$, $C \approx Se^{-q(T-t)} - Ee^{-r(T-t)}$; \ $P(t,0) = Ee^{-r(T-t)}$, $P \to 0$ \\
+\bottomrule
+\end{tabularx}
+
+\section*{Capitolo 4 -- Differenze finite}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+Problema in avanti & $\tau = T - t$: \ $U_\tau - gSU_S - \tfrac12\sigma^2S^2U_{SS} + rU = 0$, \ $U(0,S) = \Payoff(S)$, \ $g = r - q$ \\
+Griglia & $\Delta t = T/(N_t - 1)$, \ $\Delta S = \Smax/(N_S - 1)$, \ $S_i = (i-1)\Delta S$ \\
+Derivate & $\dfrac{U_i^{k+1} - U_i^k}{\Delta t}$, \ $\dfrac{U_{i+1} - U_{i-1}}{2\Delta S}$, \ $\dfrac{U_{i+1} - 2U_i + U_{i-1}}{\Delta S^2}$ \\
+Schema esplicito & $U_i^{k+1} = U_i^k + \Delta t\bigl(gS_i\frac{U_{i+1}^k - U_{i-1}^k}{2\Delta S} + \frac12\sigma^2S_i^2\frac{U_{i+1}^k - 2U_i^k + U_{i-1}^k}{\Delta S^2} - rU_i^k\bigr)$ \\
+Schema implicito & $a_iU_{i-1}^{k+1} + b_iU_i^{k+1} + c_iU_{i+1}^{k+1} = U_i^k$ (sistema tridiagonale) \\
+Bordi (call) & $U_1^{k+1} = 0$, \ $U_{N_S}^{k+1} = \Smax e^{-q\tau_{k+1}} - Ee^{-r\tau_{k+1}}$ \\
+Errore & $\text{MaxError} \approx C_S\Delta S^2 + C_t\Delta t$ \ (Crank--Nicolson: $C_S\Delta S^2 + C_t\Delta t^2$) \\
+Crank--Nicolson & $\dfrac{U^{k+1} - U^k}{\Delta t} = \tfrac12\bigl(\mathcal{L}U^k + \mathcal{L}U^{k+1}\bigr)$ \\
+\bottomrule
+\end{tabularx}
+
+\section*{Capitoli 5--7 -- Complementi e simulazione}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.6cm}X@{}}
+\toprule
+Esercizio anticipato & $U_i^{k+1} \leftarrow \max(U_i^{k+1}, \Payoff(S_i))$ \\
+Parità put-call & $P = C - Se^{-q(T-t)} + Ee^{-r(T-t)}$ \\
+Vega & $\partial C/\partial\sigma = Se^{-q(T-t)}n(d_1)\sqrt{T-t}$ \\
+Volatilità implicita & $C(0, S(0); \sigma^*) = \bar C$; \ bisezione: $|\sigma^*_{ap} - \sigma^*| \le \varepsilon/2$ \\
+CEV & $\sigma(S) = \sigma_0S^{\beta-1}$; elasticità $2\beta - 2$; PDE con $\tfrac12\sigma_0^2S^{2\beta}D_{SS}$ \\
+Heston & $\dd V = \gamma(\theta - V)\,\dd t + k\sqrt V\,\dd W^{(2)}$, \ $\Corr(\dd W, \dd W^{(2)}) = \rho$ \\
+Barriera up-and-out & PDE per $S < U$ con $D(t, U) = 0$ \\
+Eulero--Maruyama (CEV) & $S_{t+\Delta t} = S_t + rS_t\Delta t + \sigma_0S_t^\beta\sqrt{\Delta t}\,Z$ \\
+Schema logaritmico & $S_{t+\Delta t} = S_t\exp[(r - \frac12\sigma_0^2S_t^{2\beta-2})\Delta t + \sigma_0S_t^{\beta-1}\sqrt{\Delta t}\,Z]$ \\
+Normali correlate & $Z_1 = X_1$, \ $Z_2 = \rho X_1 + \sqrt{1-\rho^2}\,X_2$ \ (Cholesky) \\
+\bottomrule
+\end{tabularx}
+
+\renewcommand{\arraystretch}{1}

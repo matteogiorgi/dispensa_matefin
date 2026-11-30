@@ -1,0 +1,752 @@
+\chapter{Differenze finite per l'equazione di Black--Scholes}
+\label{cap:differenze-finite}
+
+In questo capitolo:
+\begin{itemize}
+  \item presentiamo il metodo delle differenze finite per la valutazione
+        delle opzioni;
+  \item ricaviamo gli schemi esplicito e implicito per l'equazione di
+        Black--Scholes;
+  \item discutiamo i principali aspetti pratici e computazionali;
+  \item (approfondimento) presentiamo lo schema di Crank--Nicolson.
+\end{itemize}
+
+% =====================================================================
+\section{Il metodo delle differenze finite}
+% =====================================================================
+
+È un metodo numerico per risolvere equazioni differenziali, come quella
+di Black--Scholes, che consiste nell'\emph{approssimare le derivate con
+rapporti fra incrementi finiti}, come già fatto per il metodo di Eulero
+(\cref{cap:richiami}). Il dominio continuo viene sostituito con una
+\emph{griglia} finita di punti (\emph{nodi}).
+
+\begin{itemize}
+  \item \emph{Vantaggio:} è di solito più preciso e veloce del metodo
+        Monte Carlo, almeno quando il derivato ha uno o pochi
+        sottostanti.
+  \item \emph{Svantaggio:} non è applicabile ai derivati con molti
+        sottostanti (per esempio più di quattro): il numero di nodi
+        cresce esponenzialmente con il numero di dimensioni.
+\end{itemize}
+
+Descriviamo il metodo per una call vanilla con dividendi: vogliamo
+approssimare $C(t, S)$, soluzione di
+\[
+  \begin{cases}
+    \dfrac{\partial C}{\partial t} + (r - q)S\dfrac{\partial C}{\partial S}
+    + \dfrac12\sigma^2 S^2\dfrac{\partial^2 C}{\partial S^2} - rC = 0, & t < T,\\[3mm]
+    C(T, S) = \max(S - E, 0).
+  \end{cases}
+\]
+$C$ è noto per $t = T$ (è il payoff) e va trovato all'indietro, per
+$t < T$.
+
+% =====================================================================
+\section{Il problema in avanti}
+% =====================================================================
+
+Per semplificare la descrizione trasformiamo il problema backward in un
+problema \emph{in avanti} (\emph{forward}). Introduciamo il \emph{tempo
+alla scadenza} (\emph{time to maturity})
+\[
+  \tau = T - t \qquad (t = T - \tau),
+\]
+e la funzione $U(\tau, S) = C(T - \tau, S)$, che approssimeremo al posto
+di $C$. Per la regola della catena, con $\dd\tau/\dd t = -1$:
+\[
+  \frac{\partial C}{\partial t} = \frac{\partial U}{\partial \tau}\,\frac{\dd\tau}{\dd t}
+  = -\frac{\partial U}{\partial \tau},
+  \qquad
+  \frac{\partial C}{\partial S} = \frac{\partial U}{\partial S},
+  \qquad
+  \frac{\partial^2 C}{\partial S^2} = \frac{\partial^2 U}{\partial S^2}.
+\]
+Sostituendo nella PDE e cambiando tutti i segni:
+
+\begin{formula}[Problema di Black--Scholes in avanti]
+\[
+  \begin{cases}
+    \dfrac{\partial U}{\partial \tau} - g S\dfrac{\partial U}{\partial S}
+    - \dfrac12\sigma^2 S^2\dfrac{\partial^2 U}{\partial S^2} + rU = 0, & 0 < \tau \le T,\\[3mm]
+    U(0, S) = \max(S - E, 0),
+  \end{cases}
+  \qquad g = r - q .
+\]
+\end{formula}
+
+Ora la soluzione è nota per $\tau = 0$ (che corrisponde alla scadenza
+$t = T$) e va trovata per $0 < \tau \le T$. In particolare spesso
+interessa il prezzo al tempo fisico $t = 0$, cioè $U(T, S)$. La notazione
+compatta $g = r - q$ è quella delle slide.
+
+% =====================================================================
+\section{Il dominio di calcolo e la griglia}
+% =====================================================================
+
+\subsection{Troncamento del dominio in \texorpdfstring{$S$}{S}}
+
+$\tau$ varia in $[0, T]$, mentre $S$ varia in $[0, +\infty)$. Su un
+calcolatore non si possono gestire tutti i numeri fino a $+\infty$:
+sostituiamo $[0, +\infty)$ con un dominio troncato $[0, \Smax]$, con
+$\Smax$ abbastanza grande. Il troncamento introduce un errore (errore
+dovuto al dominio): più grande è $\Smax$, più piccolo è l'errore. Ma
+$\Smax$ non può essere troppo grande, perché avremmo troppi punti da
+gestire, molti dei quali corrispondono a prezzi raggiunti con
+probabilità estremamente piccola.
+
+Un compromesso comune è $\Smax = 2E$ o $\Smax = 4E$: normalmente è molto
+improbabile che il prezzo superi $2E$, e ancor più $4E$. È però solo una
+regola empirica: se la volatilità $\sigma$ è elevata è più probabile che
+$S$ superi $4E$, e conviene un $\Smax$ maggiore, per esempio $8E$.
+
+Il dominio di calcolo è quindi il rettangolo $[0, T] \times [0, \Smax]$.
+
+\subsection{Discretizzazione}
+
+\paragraph{Variabile $\tau$.} Prendiamo $N_t$ valori equispaziati in
+$[0, T]$, con passo
+\[
+  \Delta t = \frac{T}{N_t - 1}, \qquad
+  \tau_1 = 0,\ \tau_2 = \Delta t,\ \tau_3 = 2\Delta t,\ \dots,\
+  \tau_{N_t} = (N_t - 1)\Delta t = T .
+\]
+\begin{lstlisting}[language=Octave]
+Nt = 1001;
+Deltat = T / (Nt - 1);
+tvet = [0:1:Nt - 1]' * Deltat;
+\end{lstlisting}
+
+\begin{correzione}
+Nella slide l'ultimo nodo temporale è indicato come
+$\tau_{NS} = (N_t - 1)\Delta t$: l'indice corretto è $N_t$, cioè
+$\tau_{N_t} = T$.
+\end{correzione}
+
+\paragraph{Variabile $S$.} Prendiamo $N_S$ valori equispaziati in
+$[0, \Smax]$, con passo
+\[
+  \Delta S = \frac{\Smax}{N_S - 1}, \qquad
+  S_1 = 0,\ S_2 = \Delta S,\ S_3 = 2\Delta S,\ \dots,\
+  S_{N_S} = (N_S - 1)\Delta S = \Smax,
+\]
+cioè $S_i = (i - 1)\Delta S$.
+\begin{lstlisting}[language=Octave]
+Smax = 4 * E;
+NS = 201;
+DeltaS = Smax / (NS - 1);
+Svet = [0:1:NS - 1]' * DeltaS;
+\end{lstlisting}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=1.15cm,y=0.75cm]
+  \foreach \i in {0,...,8} \draw[grigiochiaro] (\i,0) -- (\i,6);
+  \foreach \k in {0,...,6} \draw[grigiochiaro] (0,\k) -- (8,\k);
+  \draw[-{Stealth}, thick] (0,0) -- (8.7,0) node[right] {$S$};
+  \draw[-{Stealth}, thick] (0,0) -- (0,6.7) node[above] {$\tau$};
+  \foreach \i in {0,...,8} \foreach \k in {0,...,6} \fill[grigio] (\i,\k) circle (1.3pt);
+  \foreach \i in {0,...,8} \fill[arancio] (\i,0) circle (2.4pt);
+  \foreach \k in {1,...,6} {\fill[acqua] (0,\k) circle (2.4pt); \fill[acqua] (8,\k) circle (2.4pt);}
+  \node[below] at (0,-0.05) {\small $S_1 = 0$};
+  \node[below] at (1,-0.05) {\small $S_2$};
+  \node[below] at (2,-0.05) {\small $S_3$};
+  \node[below] at (4,-0.05) {\small $\cdots$};
+  \node[below] at (8,-0.05) {\small $S_{N_S} = \Smax$};
+  \node[left] at (0,0) {\small $\tau_1 = 0$};
+  \node[left] at (0,1) {\small $\tau_2$};
+  \node[left] at (0,2) {\small $\tau_3$};
+  \node[left] at (0,6) {\small $\tau_{N_t} = T$};
+  \fill[blu] (3,2) circle (2.6pt) node[above right, blu] {\small $(\tau_3, S_4)$};
+\end{tikzpicture}
+\caption{Griglia di calcolo. In arancione i nodi della condizione
+iniziale ($\tau = 0$, payoff), in verde i nodi di bordo ($S = 0$ e
+$S = \Smax$), dove si impongono le condizioni al contorno.}
+\label{fig:griglia}
+\end{figure}
+
+\subsection{La soluzione numerica}
+
+Calcoleremo un'approssimazione del prezzo in ogni nodo $(\tau_k, S_i)$,
+per $k = 1, \dots, N_t$ e $i = 1, \dots, N_S$. Indichiamo:
+\begin{itemize}
+  \item $U(\tau_k, S_i)$: valore \emph{esatto} del prezzo per $\tau = \tau_k$
+        e $S = S_i$;
+  \item $U_i^k$: valore \emph{approssimato} nello stesso nodo;
+  \item $\text{Error}_i^k = |U_i^k - U(\tau_k, S_i)|$: l'errore, che
+        vorremmo il più piccolo possibile.
+\end{itemize}
+
+La soluzione si calcola con uno \emph{schema iterativo}: i valori al
+tempo $\tau_{k+1}$, cioè $U_1^{k+1}, \dots, U_{N_S}^{k+1}$, si calcolano
+a partire da quelli al tempo $\tau_k$. Al tempo $\tau_1 = 0$ la soluzione
+è nota (è il payoff); per una call:
+\[
+  U_1^1 = \max(S_1 - E, 0),\quad U_2^1 = \max(S_2 - E, 0),\ \dots,\
+  U_{N_S}^1 = \max(S_{N_S} - E, 0).
+\]
+Nel codice, a ogni passo temporale $k$ si usano due vettori:
+\[
+  U_{old} = \begin{pmatrix} U_1^k \\ U_2^k \\ \vdots \\ U_{N_S}^k \end{pmatrix}
+  \ \text{(noto)}, \qquad
+  U = \begin{pmatrix} U_1^{k+1} \\ U_2^{k+1} \\ \vdots \\ U_{N_S}^{k+1} \end{pmatrix}
+  \ \text{(da calcolare a partire da } U_{old}\text{)}.
+\]
+
+% =====================================================================
+\section{Discretizzazione delle derivate}
+% =====================================================================
+
+\subsection{Collocazione della PDE}
+
+La PDE in avanti viene imposta (\emph{collocata}) nel generico nodo
+$(\tau_k, S_i)$:
+\[
+  \left.\pd{U}{\tau}\right|_{(\tau_k, S_i)}
+  - g S_i \left.\pd{U}{S}\right|_{(\tau_k, S_i)}
+  - \frac12\sigma^2 S_i^2 \left.\pdd{U}{S}\right|_{(\tau_k, S_i)}
+  + r\,U(\tau_k, S_i) = 0,
+\]
+dove, per esempio, $\left.\partial U/\partial\tau\right|_{(\tau_k, S_i)}$
+è la derivata rispetto a $\tau$ calcolata nel \emph{punto di
+collocazione} $(\tau_k, S_i)$. Ora approssimiamo ciascuna derivata.
+
+\subsection{Derivate rispetto a \texorpdfstring{$S$}{S}}
+
+Per le derivate in $S$ usiamo tre punti allo stesso tempo $\tau_k$: il
+punto di collocazione $(\tau_k, S_i)$, il punto a sinistra
+$(\tau_k, S_{i-1})$ e quello a destra $(\tau_k, S_{i+1})$, dove i prezzi
+approssimati $U_{i-1}^k$, $U_i^k$, $U_{i+1}^k$ sono già noti.
+
+\paragraph{Derivata prima.} La approssimiamo con la pendenza della retta
+che congiunge i punti estremi $(S_{i-1}, U_{i-1}^k)$ e
+$(S_{i+1}, U_{i+1}^k)$ (\emph{differenza centrata}):
+\[
+  \left.\pd{U}{S}\right|_{(\tau_k, S_i)} \approx
+  \frac{U_{i+1}^k - U_{i-1}^k}{S_{i+1} - S_{i-1}} = \frac{U_{i+1}^k - U_{i-1}^k}{2\Delta S}.
+\]
+Equivale alla media aritmetica dei rapporti incrementali sinistro e
+destro:
+\[
+  \frac12\left(\frac{U_i^k - U_{i-1}^k}{\Delta S} + \frac{U_{i+1}^k - U_i^k}{\Delta S}\right)
+  = \frac{U_{i+1}^k - U_{i-1}^k}{2\Delta S}.
+\]
+
+\paragraph{Derivata seconda.} È la derivata della derivata: la
+approssimiamo con il rapporto incrementale dei rapporti incrementali
+sinistro e destro. Per simmetria, il rapporto sinistro
+$(U_i^k - U_{i-1}^k)/\Delta S$ si considera ``situato'' nel punto medio
+fra $S_{i-1}$ e $S_i$, quello destro nel punto medio fra $S_i$ e
+$S_{i+1}$; la distanza fra i due punti medi è $\Delta S$ (due
+semi-intervalli di ampiezza $\Delta S/2$). Quindi
+\[
+  \left.\pdd{U}{S}\right|_{(\tau_k, S_i)} \approx
+  \frac{\dfrac{U_{i+1}^k - U_i^k}{\Delta S} - \dfrac{U_i^k - U_{i-1}^k}{\Delta S}}{\Delta S}
+  = \frac{U_{i+1}^k - 2U_i^k + U_{i-1}^k}{\Delta S^2}.
+\]
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=2.2cm,y=1cm]
+  \draw[-{Stealth}] (0.3,0) -- (4,0) node[right] {$S$};
+  \draw[blu, thick, domain=0.6:3.7, samples=60] plot (\x, {0.18*(\x-0.3)^2+0.35});
+  \coordinate (A) at (1,{0.18*0.7^2+0.35});
+  \coordinate (B) at (2,{0.18*1.7^2+0.35});
+  \coordinate (C) at (3,{0.18*2.7^2+0.35});
+  \draw[arancio, thick] ($(A)!-0.25!(C)$) -- ($(A)!1.25!(C)$);
+  \draw[acqua, dashed] (A) -- (B) -- (C);
+  \foreach \p/\l in {A/{U_{i-1}^k},B/{U_i^k},C/{U_{i+1}^k}} \fill (\p) circle (2pt) node[above left] {\small $\l$};
+  \foreach \x/\l in {1/{S_{i-1}},2/{S_i},3/{S_{i+1}}} {\draw[grigiochiaro] (\x,0) -- (\x,{0.18*(\x-0.3)^2+0.35}); \node[below] at (\x,0) {\small $\l$};}
+  \node[arancio, right] at (3.3,2.4) {\small retta per $S_{i\pm1}$: derivata prima};
+  \node[acqua!70!black, right] at (2.35,0.75) {\small rapporti sinistro e destro};
+\end{tikzpicture}
+\caption{Approssimazione delle derivate in $S$ con tre punti. La derivata
+prima è la pendenza della retta che passa per i punti estremi; la
+seconda è la variazione fra il rapporto incrementale destro e quello
+sinistro, divisa per $\Delta S$.}
+\end{figure}
+
+\subsection{Derivata rispetto a \texorpdfstring{$\tau$}{tau}}
+
+Usiamo il rapporto incrementale in avanti, come nel metodo di Eulero:
+\[
+  \left.\pd{U}{\tau}\right|_{(\tau_k, S_i)} \approx \frac{U_i^{k+1} - U_i^k}{\Delta t}.
+\]
+Per $S$ abbiamo usato tre punti (indici $i-1, i, i+1$), per $\tau$ solo
+due (indici $k, k+1$): il prezzo può andare sia su sia giù, mentre il
+tempo procede in una sola direzione, e il valore in $\tau_{k+1}$ è
+l'incognita da calcolare a partire da quelli in $\tau_k$.
+
+\begin{formula}[Approssimazioni alle differenze finite]
+\[
+  \pd{U}{\tau} \approx \frac{U_i^{k+1} - U_i^k}{\Delta t}, \qquad
+  \pd{U}{S} \approx \frac{U_{i+1}^k - U_{i-1}^k}{2\Delta S}, \qquad
+  \pdd{U}{S} \approx \frac{U_{i+1}^k - 2U_i^k + U_{i-1}^k}{\Delta S^2}.
+\]
+\end{formula}
+
+\begin{approfondimento}[ordine delle approssimazioni]
+Con gli sviluppi di Taylor
+\[
+  U_{i\pm1} = U_i \pm \Delta S\,U' + \frac{\Delta S^2}{2}U'' \pm \frac{\Delta S^3}{6}U''' + \frac{\Delta S^4}{24}U'''' + \dots
+\]
+sottraendo e sommando si ottiene
+\[
+  \frac{U_{i+1} - U_{i-1}}{2\Delta S} = U' + \frac{\Delta S^2}{6}U''' + \dots,
+  \qquad
+  \frac{U_{i+1} - 2U_i + U_{i-1}}{\Delta S^2} = U'' + \frac{\Delta S^2}{12}U'''' + \dots
+\]
+Le differenze centrate hanno quindi errore di ordine $\Delta S^2$,
+mentre la differenza in avanti in $\tau$ ha errore di ordine $\Delta t$
+(\cref{cap:richiami}). È l'origine della stima dell'errore
+$C_S\Delta S^2 + C_t\Delta t$ in \cref{sec:errore-fd}.
+\end{approfondimento}
+
+% =====================================================================
+\section{Lo schema esplicito}
+% =====================================================================
+
+\subsection{Avanzamento nel tempo}
+
+Sostituendo le approssimazioni nella PDE collocata (e ponendo
+$U(\tau_k, S_i) \approx U_i^k$):
+\[
+  \frac{U_i^{k+1} - U_i^k}{\Delta t}
+  - g S_i\,\frac{U_{i+1}^k - U_{i-1}^k}{2\Delta S}
+  - \frac12\sigma^2 S_i^2\,\frac{U_{i+1}^k - 2U_i^k + U_{i-1}^k}{\Delta S^2}
+  + r U_i^k = 0 .
+\]
+Al tempo $\tau_k$ i valori $U_{i-1}^k$, $U_i^k$, $U_{i+1}^k$ sono già
+noti: l'equazione è lineare nell'unica incognita $U_i^{k+1}$, che si
+ricava subito moltiplicando per $\Delta t$:
+
+\begin{formula}[Schema esplicito]
+Per i nodi interni $i = 2, 3, \dots, N_S - 1$:
+\[
+  U_i^{k+1} = U_i^k + \Delta t\left(
+  g S_i\,\frac{U_{i+1}^k - U_{i-1}^k}{2\Delta S}
+  + \frac12\sigma^2 S_i^2\,\frac{U_{i+1}^k - 2U_i^k + U_{i-1}^k}{\Delta S^2}
+  - r U_i^k\right).
+\]
+\end{formula}
+
+\subsection{Condizioni al contorno}
+
+La formula non si può applicare per $i = 1$, perché a sinistra di
+$S_1$ non c'è alcun punto ($U_0^k$ non esiste), né per $i = N_S$
+($U_{N_S+1}^k$ non esiste). Sono i nodi di bordo, corrispondenti a
+$S = 0$ e $S = \Smax$. Lì imponiamo le condizioni al contorno ricavate
+nel \cref{cap:black-scholes}: $C(t, 0) = 0$ e
+$C(t, S) \approx S e^{-q(T-t)} - E e^{-r(T-t)}$ per $S$ grande. Poiché
+$T - t = \tau$:
+
+\begin{formula}[Condizioni al contorno per la call]
+\[
+  U_1^{k+1} = 0, \qquad
+  U_{N_S}^{k+1} = \Smax\, e^{-q\tau_{k+1}} - E\, e^{-r\tau_{k+1}} .
+\]
+\end{formula}
+
+\subsection{Stabilità dello schema esplicito}
+
+Lo schema esplicito permette di calcolare $U_i^{k+1}$ direttamente, ma,
+come visto all'inizio del corso, è soggetto a problemi di
+\emph{instabilità}: non si può scegliere $\Delta t$ grande quanto si
+vuole, ma bisogna usare valori piccoli. Poiché $\Delta t = T/(N_t - 1)$,
+serve un $N_t$ grande, cioè molte iterazioni temporali: il calcolatore
+deve lavorare molto e i tempi di attesa possono essere lunghi.
+
+\begin{approfondimento}[una condizione di stabilità]
+Riordiniamo lo schema esplicito come combinazione dei tre valori al
+tempo $\tau_k$:
+\[
+  U_i^{k+1} = \alpha_i U_{i-1}^k + \beta_i U_i^k + \gamma_i U_{i+1}^k,
+  \qquad
+  \beta_i = 1 - \sigma^2 S_i^2\frac{\Delta t}{\Delta S^2} - r\Delta t,
+\]
+con $\alpha_i, \gamma_i = \frac12\sigma^2S_i^2\frac{\Delta t}{\Delta S^2}
+\mp gS_i\frac{\Delta t}{2\Delta S}$. Se tutti i coefficienti sono non
+negativi, $U^{k+1}$ è una media pesata (con pesi di somma
+$1 - r\Delta t \le 1$) dei valori precedenti e gli errori non possono
+amplificarsi. La condizione decisiva è $\beta_i \ge 0$ nel nodo peggiore,
+$S_i \approx \Smax$:
+\[
+  \Delta t \lesssim \frac{\Delta S^2}{\sigma^2\Smax^2}
+  = \frac{1}{\sigma^2 (N_S - 1)^2}.
+\]
+Il passo temporale ammissibile decresce come il \emph{quadrato} del
+passo in $S$: raddoppiando $N_S$ bisogna quadruplicare $N_t$.
+
+Per esempio, con $\sigma = 0{,}3$ e $N_S = \FDNSinst$ il limite è
+$\Delta t \approx \FDdtlim$. La figura mostra lo schema esplicito
+($E = 100$, $\Smax = 400$, $r = 0{,}05$, $q = 0{,}02$, $T = 1$) con
+$N_t = \FDNtok$, appena sotto il limite, e con $N_t = \FDNtko$, appena
+sopra: nel secondo caso compaiono oscillazioni enormi vicino a $\Smax$,
+dove la condizione è più restrittiva.
+\begin{center}
+\includegraphics[width=0.95\linewidth]{cap4-fd-instabile}
+\end{center}
+\end{approfondimento}
+
+% =====================================================================
+\section{Lo schema implicito}
+% =====================================================================
+
+\subsection{Le equazioni}
+
+Nello schema esplicito i termini a destra sono valutati al tempo
+$\tau_k$:
+\[
+  \frac{U_i^{k+1} - U_i^k}{\Delta t}
+  = g S_i\,\frac{U_{i+1}^k - U_{i-1}^k}{2\Delta S}
+  + \frac12\sigma^2 S_i^2\,\frac{U_{i+1}^k - 2U_i^k + U_{i-1}^k}{\Delta S^2}
+  - r U_i^k .
+\]
+Come in Eulero implicito, a destra sostituiamo $k$ con $k + 1$:
+\[
+  \frac{U_i^{k+1} - U_i^k}{\Delta t}
+  = g S_i\,\frac{U_{i+1}^{k+1} - U_{i-1}^{k+1}}{2\Delta S}
+  + \frac12\sigma^2 S_i^2\,\frac{U_{i+1}^{k+1} - 2U_i^{k+1} + U_{i-1}^{k+1}}{\Delta S^2}
+  - r U_i^{k+1} .
+\]
+Ora il prezzo non si ricava più esplicitamente: $U_{i-1}^{k+1}$,
+$U_i^{k+1}$ e $U_{i+1}^{k+1}$ sono tutti incogniti. Moltiplichiamo per
+$\Delta t$ e portiamo le incognite a sinistra:
+\[
+  U_i^{k+1} - U_i^k
+  - g S_i\Delta t\,\frac{U_{i+1}^{k+1} - U_{i-1}^{k+1}}{2\Delta S}
+  - \frac12\sigma^2 S_i^2\Delta t\,\frac{U_{i+1}^{k+1} - 2U_i^{k+1} + U_{i-1}^{k+1}}{\Delta S^2}
+  + r\Delta t\,U_i^{k+1} = 0 .
+\]
+Raccogliendo $U_{i-1}^{k+1}$, $U_i^{k+1}$ e $U_{i+1}^{k+1}$:
+\begin{multline*}
+  \underbrace{\left(g S_i\frac{\Delta t}{2\Delta S} - \frac12\sigma^2S_i^2\frac{\Delta t}{\Delta S^2}\right)}_{a_i} U_{i-1}^{k+1}
+  + \underbrace{\left(1 + \sigma^2S_i^2\frac{\Delta t}{\Delta S^2} + r\Delta t\right)}_{b_i} U_i^{k+1}\\
+  + \underbrace{\left(-g S_i\frac{\Delta t}{2\Delta S} - \frac12\sigma^2S_i^2\frac{\Delta t}{\Delta S^2}\right)}_{c_i} U_{i+1}^{k+1}
+  = U_i^k .
+\end{multline*}
+
+\begin{formula}[Schema implicito]
+Per $i = 2, \dots, N_S - 1$:
+\[
+  a_i\,U_{i-1}^{k+1} + b_i\,U_i^{k+1} + c_i\,U_{i+1}^{k+1} = U_i^k,
+\]
+\[
+  a_i = g S_i\frac{\Delta t}{2\Delta S} - \frac12\sigma^2 S_i^2\frac{\Delta t}{\Delta S^2},
+  \quad
+  b_i = 1 + \sigma^2 S_i^2\frac{\Delta t}{\Delta S^2} + r\Delta t,
+  \quad
+  c_i = -g S_i\frac{\Delta t}{2\Delta S} - \frac12\sigma^2 S_i^2\frac{\Delta t}{\Delta S^2}.
+\]
+\end{formula}
+
+\subsection{Il sistema tridiagonale}
+
+Le incognite al tempo $\tau_{k+1}$ sono tutte le $U_i^{k+1}$,
+$i = 1, \dots, N_S$: in totale $N_S$ incognite. L'equazione dello schema
+vale per $i = 2, \dots, N_S - 1$; per $i = 1$ e $i = N_S$ (nodi di bordo)
+si impongono le condizioni al contorno. In ordine:
+\begin{align*}
+  i = 1: &\quad U_1^{k+1} = 0,\\
+  i = 2: &\quad a_2 U_1^{k+1} + b_2 U_2^{k+1} + c_2 U_3^{k+1} = U_2^k,\\
+  i = 3: &\quad a_3 U_2^{k+1} + b_3 U_3^{k+1} + c_3 U_4^{k+1} = U_3^k,\\
+         &\quad \vdots\\
+  i = N_S - 1: &\quad a_{N_S-1} U_{N_S-2}^{k+1} + b_{N_S-1} U_{N_S-1}^{k+1} + c_{N_S-1} U_{N_S}^{k+1} = U_{N_S-1}^k,\\
+  i = N_S: &\quad U_{N_S}^{k+1} = \Smax e^{-q\tau_{k+1}} - E e^{-r\tau_{k+1}}.
+\end{align*}
+In forma matriciale:
+
+\begin{formula}[Sistema lineare dello schema implicito]
+\[
+  \begin{pmatrix}
+    1 & 0 & 0 & \cdots & 0 & 0\\
+    a_2 & b_2 & c_2 & \cdots & 0 & 0\\
+    0 & a_3 & b_3 & c_3 & \cdots & 0\\
+    \vdots & & \ddots & \ddots & \ddots & \vdots\\
+    0 & \cdots & 0 & a_{N_S-1} & b_{N_S-1} & c_{N_S-1}\\
+    0 & 0 & \cdots & 0 & 0 & 1
+  \end{pmatrix}
+  \begin{pmatrix}
+    U_1^{k+1}\\ U_2^{k+1}\\ U_3^{k+1}\\ \vdots\\ U_{N_S-1}^{k+1}\\ U_{N_S}^{k+1}
+  \end{pmatrix}
+  =
+  \begin{pmatrix}
+    0\\ U_2^k\\ U_3^k\\ \vdots\\ U_{N_S-1}^k\\ \Smax e^{-q\tau_{k+1}} - E e^{-r\tau_{k+1}}
+  \end{pmatrix}
+\]
+\end{formula}
+
+Il sistema è \emph{tridiagonale}: solo la diagonale principale e le due
+adiacenti contengono elementi non nulli. Sul calcolatore basta
+memorizzare queste tre diagonali, evitando di memorizzare l'intera
+matrice, e il sistema si risolve con un algoritmo veloce, l'\emph{algoritmo
+di Thomas}, disponibile in Octave e negli altri comuni ambienti di
+programmazione. A ogni passo temporale si risolve un sistema; lo schema
+implicito, in cambio, non ha la restrizione di stabilità dello schema
+esplicito.
+
+\begin{approfondimento}[l'algoritmo di Thomas]
+È l'eliminazione di Gauss specializzata al caso tridiagonale. Per il
+sistema $a_iU_{i-1} + b_iU_i + c_iU_{i+1} = d_i$ ($a_1 = c_n = 0$):
+\begin{enumerate}
+  \item \emph{eliminazione in avanti:}
+        $c'_1 = c_1/b_1$, $d'_1 = d_1/b_1$ e, per $i = 2, \dots, n$,
+        \[
+          m_i = b_i - a_i c'_{i-1}, \qquad
+          c'_i = c_i/m_i, \qquad
+          d'_i = (d_i - a_i d'_{i-1})/m_i;
+        \]
+  \item \emph{sostituzione all'indietro:} $U_n = d'_n$ e, per
+        $i = n-1, \dots, 1$, $U_i = d'_i - c'_i U_{i+1}$.
+\end{enumerate}
+Il costo è proporzionale a $n$ (circa $8n$ operazioni), contro
+$\approx \frac23 n^3$ dell'eliminazione di Gauss su una matrice piena.
+L'algoritmo funziona senza pivoting se la matrice è a diagonale
+dominante, come accade qui: quando $a_i, c_i \le 0$ si ha
+$b_i = 1 + r\Delta t + |a_i| + |c_i| > |a_i| + |c_i|$. Poiché
+$S_i = (i-1)\Delta S$, la condizione $a_i, c_i \le 0$ equivale a
+$|r - q| \le \sigma^2 (i - 1)$, indipendentemente da $\Delta S$: il caso
+più restrittivo è il primo nodo interno ($i = 2$), che richiede
+$|r - q| \le \sigma^2$, condizione soddisfatta nei casi usuali (per
+esempio $0{,}03 \le 0{,}09$ con i dati di questo capitolo).
+\end{approfondimento}
+
+% =====================================================================
+\section{Aspetti pratici}
+% =====================================================================
+
+\subsection{Le tre fonti di errore}
+
+Abbiamo discretizzato sia $S$ sia $\tau$ e troncato il dominio in $S$.
+Ci sono quindi tre tipi di errore:
+\begin{enumerate}
+  \item \emph{errore di troncamento del dominio}: si riduce aumentando
+        $\Smax$;
+  \item \emph{errore di discretizzazione in $S$}: si riduce diminuendo
+        $\Delta S = \Smax/(N_S - 1)$, cioè aumentando $N_S$; ma così
+        cresce la dimensione del sistema tridiagonale e il calcolo
+        rallenta. Inoltre, se $\Smax$ è grande, a parità di $N_S$ anche
+        $\Delta S$ è grande: aumentando $\Smax$ per ridurre il primo
+        errore bisogna aumentare anche $N_S$;
+  \item \emph{errore di discretizzazione in $\tau$}: si riduce
+        diminuendo $\Delta t = T/(N_t - 1)$, cioè aumentando $N_t$; ma
+        cresce il numero di iterazioni temporali.
+\end{enumerate}
+
+\subsection{Lo strike sulla griglia}
+
+Il payoff $\max(S - E, 0)$ non è derivabile in $S = E$. Per migliorare
+l'accuratezza conviene scegliere i nodi in modo che uno di essi
+\emph{coincida esattamente con lo strike}, così da catturare
+l'informazione contenuta nel punto $E$: per qualche $i$ deve valere
+$S_i = E$. Non è difficile, perché si possono scegliere liberamente sia
+$\Smax$ sia $N_S$. Ricordiamo che $S_i = (i - 1)\Delta S$ con
+$\Delta S = \Smax/(N_S - 1)$.
+
+\begin{itemize}
+  \item \emph{$\Smax = 2E$}: $E = \Smax/2$ è il punto medio, e basta
+        scegliere $N_S$ dispari. Con $N_S = 201$, $\Delta S = \Smax/200$ e
+        \[
+          S_{101} = 100\,\Delta S = 100\,\frac{\Smax}{200} = \frac{\Smax}{2} = E .
+        \]
+  \item \emph{$\Smax = 4E$}: $E = \Smax/4$, e basta scegliere
+        $N_S = 4K + 1$ con $K$ intero, così che $N_S - 1 = 4K$ e
+        $S_{K+1} = K\,\Delta S = \Smax/4 = E$. Con $N_S = 401$,
+        $\Delta S = \Smax/400$ e
+        \[
+          S_{101} = 100\,\Delta S = 100\,\frac{\Smax}{400} = \frac{\Smax}{4} = E .
+        \]
+\end{itemize}
+
+\begin{correzione}[nodo dello strike con $\Smax = 4E$]
+Le slide scrivono $S_{201} = 200\,\Smax/400 = \Smax/2 = E$, ma con
+$\Smax = 4E$ si ha $\Smax/2 = 2E$: il nodo $S_{201}$ è $2E$, non lo
+strike. Il nodo corretto è $S_{101} = \Smax/4 = E$.
+\end{correzione}
+
+\subsection{L'errore di approssimazione}
+\label{sec:errore-fd}
+
+Di solito interessa il prezzo corrente, cioè $t = 0$, ovvero
+$\tau = T$ ($k = N_t$). L'errore sul prezzo corrente è un vettore
+(l'indice $i$ va da $1$ a $N_S$), e ne consideriamo il massimo:
+\[
+  \text{MaxError} = \max_{i = 1, \dots, N_S}\bigl|U_i^{N_t} - U(T, S_i)\bigr| .
+\]
+
+\begin{formula}[Ordine di convergenza delle differenze finite]
+Se l'errore di troncamento del dominio è trascurabile ($\Smax$ abbastanza
+grande) e uno dei nodi coincide con lo strike, per $N_S, N_t \to \infty$
+\[
+  \text{MaxError} \approx C_S\,\Delta S^2 + C_t\,\Delta t,
+\]
+con $C_S, C_t$ costanti. Il metodo converge \emph{quadraticamente} in
+$\Delta S$ e \emph{linearmente} in $\Delta t$.
+\end{formula}
+
+Conseguenza pratica: se con $N_S = 1001$ e $N_t = 1001$ (passi
+$\Delta S_1$, $\Delta t_1$) l'errore è
+$\text{MaxError}_1 \approx C_S\Delta S_1^2 + C_t\Delta t_1$, rifacendo il
+calcolo con $N_S = 2001$ e $N_t = 4001$ i passi diventano
+$\Delta S = \Delta S_1/2$ e $\Delta t = \Delta t_1/4$, e
+\[
+  \text{MaxError}_2 \approx C_S\frac{\Delta S_1^2}{4} + C_t\frac{\Delta t_1}{4}
+  = \frac14\bigl(C_S\Delta S_1^2 + C_t\Delta t_1\bigr) = \frac14\,\text{MaxError}_1 .
+\]
+\emph{Moltiplicando $N_S$ per (circa) $2$ e $N_t$ per (circa) $4$,
+l'errore diventa circa quattro volte più piccolo.}
+
+\begin{esempio}[verifica numerica: schema implicito]
+Call con $E = 100$, $r = 0{,}05$, $q = 0{,}02$, $\sigma = 0{,}3$, $T = 1$,
+$\Smax = 4E$ (con $N_S - 1$ multiplo di $4$, quindi lo strike è un
+nodo). L'errore è misurato rispetto alla formula esatta di
+Black--Scholes con dividendi.
+\begin{center}
+\small
+\input{figure/tab-fd-convergenza}
+\end{center}
+I rapporti fra errori successivi sono \FDrapporti: dopo il primo
+raffinamento (griglia ancora troppo grossolana) l'errore si riduce
+proprio di un fattore $4$, come previsto.
+\end{esempio}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap4-fd-soluzione}\\[1mm]
+  \includegraphics[width=0.65\linewidth]{cap4-fd-errore}
+  \caption{In alto: payoff e soluzione dello schema implicito in
+  $\tau = T$ ($N_S = N_t = 401$, stessi dati dell'esempio); i punti sono
+  la formula esatta. In basso: l'errore, concentrato attorno allo strike
+  dove il payoff non è derivabile.}
+\end{figure}
+
+% =====================================================================
+\sezioneapprofondimento{sec:crank-nicolson}{Lo schema di Crank--Nicolson}
+% =====================================================================
+
+Le slide presentano solo gli schemi esplicito e implicito. Lo schema di
+Crank--Nicolson, che non è nelle slide, è il più usato in pratica per
+l'equazione di Black--Scholes: è stabile come l'implicito ma più
+accurato nel tempo.
+
+\subsection{L'idea}
+
+Indichiamo con $(\mathcal{L}U)_i$ la parte ``spaziale'' dell'equazione,
+cioè le derivate in $S$ discretizzate nel nodo $i$:
+\[
+  (\mathcal{L}U)_i = g S_i\,\frac{U_{i+1} - U_{i-1}}{2\Delta S}
+  + \frac12\sigma^2 S_i^2\,\frac{U_{i+1} - 2U_i + U_{i-1}}{\Delta S^2}
+  - r U_i .
+\]
+I due schemi visti finora valutano questa quantità a uno solo dei due
+tempi:
+\[
+  \text{esplicito: } \frac{U_i^{k+1} - U_i^k}{\Delta t} = (\mathcal{L}U^k)_i,
+  \qquad
+  \text{implicito: } \frac{U_i^{k+1} - U_i^k}{\Delta t} = (\mathcal{L}U^{k+1})_i .
+\]
+Entrambi hanno errore di ordine $\Delta t$, perché approssimano la
+derivata in $\tau$ con un rapporto incrementale ``sbilanciato'' verso uno
+dei due estremi. Crank--Nicolson ne fa la \emph{media}:
+
+\begin{formula}[Schema di Crank--Nicolson]
+\[
+  \frac{U_i^{k+1} - U_i^k}{\Delta t}
+  = \frac12\Bigl((\mathcal{L}U^k)_i + (\mathcal{L}U^{k+1})_i\Bigr).
+\]
+\end{formula}
+
+In questo modo l'equazione è, in sostanza, collocata nel punto medio
+$\tau_k + \Delta t/2$, dove il rapporto incrementale
+$(U^{k+1} - U^k)/\Delta t$ è una differenza \emph{centrata}: l'errore
+diventa di ordine $\Delta t^2$ (lo stesso argomento di Taylor
+dell'approfondimento sull'ordine delle differenze centrate).
+
+\subsection{Il sistema da risolvere}
+
+Portando a sinistra i termini al tempo $k + 1$ e usando i coefficienti
+$a_i$, $b_i$, $c_i$ dello schema implicito, si ottiene per
+$i = 2, \dots, N_S - 1$:
+\[
+  \frac{a_i}{2}\,U_{i-1}^{k+1} + \Bigl(1 + \frac{b_i - 1}{2}\Bigr)U_i^{k+1}
+  + \frac{c_i}{2}\,U_{i+1}^{k+1}
+  = -\frac{a_i}{2}\,U_{i-1}^{k} + \Bigl(1 - \frac{b_i - 1}{2}\Bigr)U_i^{k}
+  - \frac{c_i}{2}\,U_{i+1}^{k} .
+\]
+È di nuovo un sistema tridiagonale, con le stesse condizioni al contorno
+nella prima e nell'ultima riga: si risolve con l'algoritmo di Thomas,
+con lo stesso costo dello schema implicito. Cambia solo il termine
+noto, che ora contiene anche i valori vicini al tempo $k$.
+
+\begin{formula}[Errore dello schema di Crank--Nicolson]
+\[
+  \text{MaxError} \approx C_S\,\Delta S^2 + C_t\,\Delta t^2 .
+\]
+Raddoppiando sia $N_S$ sia $N_t$, l'errore si riduce di circa $4$ volte
+(con lo schema implicito di circa $2$, perché domina il termine in
+$\Delta t$).
+\end{formula}
+
+\begin{esempio}[confronto fra gli schemi]
+Stessi dati della verifica precedente ($E = 100$, $r = 0{,}05$,
+$q = 0{,}02$, $\sigma = 0{,}3$, $T = 1$, $\Smax = 4E$), questa volta
+raddoppiando \emph{sia} $N_S - 1$ \emph{sia} $N_t - 1$:
+\begin{center}
+\small
+\input{figure/tab-cn}
+\end{center}
+Nelle ultime righe l'errore dello schema implicito si riduce di circa
+$2{,}3$ volte a ogni raddoppio, quello di Crank--Nicolson di circa $4$.
+A parità di griglia, Crank--Nicolson è diverse volte più preciso.
+\end{esempio}
+
+\subsection{Un difetto e il suo rimedio}
+
+Crank--Nicolson è incondizionatamente stabile (gli errori non
+esplodono), ma con passi temporali grandi rispetto a $\Delta S^2$ può
+produrre \emph{oscillazioni} che si smorzano molto lentamente. Il
+responsabile è di nuovo il payoff, che non è derivabile in $S = E$:
+l'angolo del payoff genera componenti ad alta frequenza che lo schema
+implicito smorza subito, mentre Crank--Nicolson le lascia quasi intatte.
+Il prezzo resta abbastanza accurato, ma le derivate numeriche
+(soprattutto $\Gamma$, \cref{sec:greche}) possono essere del tutto
+sbagliate vicino allo strike.
+
+Il rimedio standard (\emph{metodo di Rannacher}) è fare i primi passi
+temporali con lo schema implicito, che smorza le oscillazioni
+dell'angolo del payoff, e poi proseguire con Crank--Nicolson.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{cap4-cn-oscillazioni}
+  \caption{Gamma calcolato con differenze finite su una call con
+  $T = 0{,}25$, $N_S = 801$ e solo $N_t = 11$ nodi temporali (passo
+  grande). A sinistra Crank--Nicolson puro: oscillazioni attorno allo
+  strike e $\Gamma$ persino negativo (errore massimo sul prezzo
+  $\CNerrA$). A destra due passi impliciti iniziali e poi
+  Crank--Nicolson: $\Gamma$ coincide con quello esatto (errore massimo
+  $\CNerrB$).}
+\end{figure}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+Domande per l'autoverifica, scritte per questa dispensa (non sono tratte
+da prove d'esame). Le soluzioni sono nell'\cref{app:soluzioni}.
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Perché si passa dalla variabile $t$ alla variabile $\tau = T - t$?
+\item Con $\Smax = 3E$, come si sceglie $N_S$ perché lo strike sia un
+      nodo? Quale nodo è, per esempio, con $N_S = 301$?
+\item Schema esplicito con $\sigma = 0{,}4$, $N_S = 201$, $T = 1$: stimare
+      il numero minimo di nodi temporali $N_t$ per la stabilità.
+\item Perché il sistema dello schema implicito è tridiagonale, e perché
+      questo è importante?
+\item Con lo schema implicito si passa da $N_S = 501$ a $N_S = 1001$.
+      Come conviene cambiare $N_t$ per ridurre l'errore di circa $4$
+      volte? E con Crank--Nicolson?
+\item Scrivere le condizioni al contorno dello schema per una put
+      europea senza dividendi.
+\end{enumerate}

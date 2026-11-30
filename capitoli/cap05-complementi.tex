@@ -1,0 +1,664 @@
+\chapter{Complementi al modello di Black--Scholes}
+\label{cap:complementi}
+
+In questo capitolo:
+\begin{itemize}
+  \item usiamo le differenze finite per le opzioni bermuda e americane;
+  \item ricaviamo la parità put-call;
+  \item studiamo la dipendenza del prezzo dalla volatilità, la
+        volatilità implicita e il suo calcolo con il metodo di
+        bisezione;
+  \item osserviamo che la volatilità implicita non è costante (smile) e
+        presentiamo due modelli che lo tengono in conto: il modello CEV
+        e il modello di Heston;
+  \item vediamo come cambia il problema di Black--Scholes per le
+        opzioni barriera.
+\end{itemize}
+
+% =====================================================================
+\section{Opzioni bermuda e americane}
+% =====================================================================
+
+\subsection{Opzioni bermuda con le differenze finite}
+
+Il metodo delle differenze finite si presta bene alle opzioni bermuda.
+Supponiamo, solo per semplicità, che le date in cui l'opzione si può
+esercitare coincidano con i nodi temporali $\tau_1, \tau_2, \dots,
+\tau_{N_t}$, con $\tau_1 = 0$ (cioè $t = T$) e $\tau_{N_t} = T$ (cioè
+$t = 0$).
+
+Consideriamo una call su un sottostante che paga dividendi.
+
+\begin{enumerate}
+  \item In $\tau_1$ la soluzione è nota: è il payoff.
+  \item Fra $\tau_1$ e $\tau_2$ l'opzione non si può esercitare, quindi
+        vale la PDE di Black--Scholes: con le differenze finite
+        calcoliamo il vettore $U_1^2, U_2^2, \dots, U_{N_S}^2$ nei
+        prezzi $S_1, \dots, S_{N_S}$.
+  \item In $\tau_2$, però, chi possiede l'opzione può esercitarla, e
+        esercitando riceve il payoff. Conviene farlo solo dove il valore
+        calcolato con Black--Scholes (valore di \emph{continuazione}) è
+        \emph{inferiore} al payoff. Nei nodi dove il valore è sopra il
+        payoff, il valore resta; nei nodi dove è sotto, l'opzione viene
+        esercitata e il suo valore diventa il payoff.
+  \item Il vettore così corretto diventa il nuovo $U_{old}$, da cui si
+        calcola con le differenze finite il prezzo in $\tau_3$; in
+        $\tau_3$ si impone di nuovo che, dove il prezzo è inferiore al
+        payoff, il valore sia uguale al payoff; e così via fino a
+        $\tau_{N_t} = T$ ($t = 0$).
+\end{enumerate}
+
+\begin{formula}[Esercizio anticipato nelle differenze finite]
+A ogni data di esercizio, dopo il passo delle differenze finite:
+\[
+  U_i^{k+1} \leftarrow \max\bigl(U_i^{k+1},\ \Payoff(S_i)\bigr),
+  \qquad i = 1, \dots, N_S .
+\]
+\end{formula}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=0.9cm,y=0.75cm]
+  \begin{scope}
+  \draw[-{Stealth}] (0,0) -- (6.6,0) node[right] {\small $S$};
+  \draw[-{Stealth}] (0,0) -- (0,4.4);
+  \draw[arancio, thick] (0,0.05) -- (3,0.05) -- (6.2,3.9);
+  \foreach \x/\y in {0/0.1,0.8/0.18,1.6/0.32,2.4/0.55,3.2/0.85} \fill[blu] (\x,\y) circle (2.2pt);
+  \foreach \x/\y in {4.0/1.12,4.8/1.92,5.6/2.78} \fill[rosso] (\x,\y) circle (2.2pt);
+  \node[below] at (3,0) {\small $E$};
+  \node[above, font=\small, align=center] at (3.1,4.3) {valori di continuazione in $\tau_2$};
+  \end{scope}
+  \draw[-{Stealth}, very thick, grigio] (6.9,2) -- (7.9,2);
+  \begin{scope}[xshift=8.4cm]
+  \draw[-{Stealth}] (0,0) -- (6.6,0) node[right] {\small $S$};
+  \draw[-{Stealth}] (0,0) -- (0,4.4);
+  \draw[arancio, thick] (0,0.05) -- (3,0.05) -- (6.2,3.9);
+  \foreach \x/\y in {0/0.1,0.8/0.18,1.6/0.32,2.4/0.55,3.2/0.85} \fill[blu] (\x,\y) circle (2.2pt);
+  \foreach \x/\y in {4.0/1.12,4.8/1.92,5.6/2.78} \draw[rosso] (\x,\y) circle (2.2pt);
+  \foreach \x in {4.0,4.8,5.6} \fill[acqua] (\x,{(\x-3)*3.85/3.2+0.05}) circle (2.4pt);
+  \node[below] at (3,0) {\small $E$};
+  \node[above, font=\small, align=center] at (3.1,4.3) {dopo l'esercizio};
+  \end{scope}
+\end{tikzpicture}
+\caption{Opzione bermuda (call con dividendi) in una data di esercizio.
+A sinistra: i valori calcolati con le differenze finite; quelli rossi
+stanno sotto il payoff (in arancione). A destra: in quei nodi l'opzione
+viene esercitata e il valore diventa il payoff (punti verdi).}
+\end{figure}
+
+\subsection{Opzioni americane e frontiera di esercizio}
+
+Una call americana si può approssimare con una call bermuda esercitabile
+in un insieme discreto ma molto fitto di date. Per valutare una call
+americana (con dividendi) la si approssima quindi con una bermuda con un
+numero di date di esercizio $N_t$ molto grande.
+
+Si può dimostrare che, per ogni istante $t$ (o il corrispondente
+$\tau$), esiste un valore del sottostante $S_b$ tale che la call
+\emph{non} viene esercitata per $S < S_b$ e viene esercitata per
+$S > S_b$. Questo valore si chiama \emph{frontiera di esercizio}
+(\emph{exercise boundary}). Per la put vale il contrario: esiste $S_b$
+tale che la put non viene esercitata per $S > S_b$ e viene esercitata
+per $S < S_b$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{cap5-americane}\\[1mm]
+  \includegraphics[width=0.68\linewidth]{cap5-frontiera}
+  \caption{In alto: prezzi in $t = 0$ di opzioni americane (differenze
+  finite implicite con proiezione sul payoff, $E = 100$, $\sigma = 0{,}3$,
+  $T = 1$) confrontati con le europee. L'americana vale almeno quanto
+  l'europea e non scende mai sotto il payoff: dove tocca il payoff
+  conviene esercitare. In basso: la frontiera di esercizio $S_b(t)$; la
+  put si esercita sotto la curva blu, la call sopra la curva arancione.}
+\end{figure}
+
+\begin{approfondimento}[perché le slide parlano di call \emph{con dividendi}]
+Una call americana su un titolo che \emph{non} paga dividendi non va mai
+esercitata in anticipo, e vale quanto la corrispondente europea. Infatti
+per $q = 0$ il prezzo europeo soddisfa
+\[
+  C(t, S) \ge S - E e^{-r(T-t)} > S - E
+\]
+(la prima disuguaglianza segue dalla parità put-call della prossima
+sezione, perché $P \ge 0$; la seconda vale per $r > 0$ e $t < T$),
+cioè vendere l'opzione rende più che esercitarla. Con dividendi ($q > 0$) invece l'esercizio anticipato può
+convenire, per incassare i dividendi del sottostante. Per la put
+l'esercizio anticipato può convenire anche senza dividendi.
+\end{approfondimento}
+
+% =====================================================================
+\section{La parità put-call}
+% =====================================================================
+
+Consideriamo un portafoglio in cui:
+\begin{itemize}
+  \item acquistiamo una put europea con scadenza $T$ e strike $E$;
+  \item vendiamo allo scoperto una call europea sullo stesso
+        sottostante, con la stessa scadenza e lo stesso strike;
+  \item acquistiamo il sottostante.
+\end{itemize}
+Il suo valore al tempo $t$ è
+\[
+  \pi(t, S) = P(t, S) - C(t, S) + S .
+\]
+A scadenza, poiché $P(T, S) = \max(E - S, 0)$ e $C(T, S) = \max(S - E, 0)$,
+\[
+  P(T, S) - C(T, S) = E - S
+\]
+(se $S < E$ vale $E - S - 0$; se $S \ge E$ vale $0 - (S - E)$). Quindi
+\[
+  \pi(T, S) = E - S + S = E .
+\]
+Il portafoglio è perfettamente coperto a scadenza: vale $E$ con
+certezza. Per il non arbitraggio deve rendere il tasso $r$, quindi al
+tempo $t$ vale $\pi(t, S) = \pi(T, S)e^{-r(T-t)} = Ee^{-r(T-t)}$:
+\[
+  P(t, S) - C(t, S) + S = E e^{-r(T - t)} .
+\]
+
+\begin{formula}[Parità put-call]
+\[
+  P(t, S) = C(t, S) - S + E e^{-r(T - t)} .
+\]
+Con dividendi continui al tasso $q$:\quad
+$P(t, S) = C(t, S) - S e^{-q(T-t)} + E e^{-r(T - t)}$.
+\end{formula}
+
+\begin{approfondimento}[la parità con dividendi]
+Le slide ricavano la parità senza dividendi, ma il codice Octave della
+\cref{sec:prezzo-sigma} la usa nella versione con dividendi. Il motivo:
+se il sottostante paga dividendi al tasso $q$, per avere in $T$
+\emph{una} unità del sottostante basta comprarne oggi $e^{-q(T-t)}$
+unità e reinvestire continuamente i dividendi nel titolo stesso. Il
+portafoglio $P - C + e^{-q(T-t)}S$ vale quindi $E$ a scadenza, e lo
+stesso ragionamento dà la formula del riquadro. La si verifica anche
+direttamente dalle formule di Black--Scholes con dividendi, usando
+$N(-x) = 1 - N(x)$.
+\end{approfondimento}
+
+% =====================================================================
+\section{Volatilità e prezzo dell'opzione}
+\label{sec:prezzo-sigma}
+% =====================================================================
+
+\subsection{Il Vega}
+
+Nel modello di Black--Scholes la volatilità è costante:
+$\dd S = \mu S\,\dd t + \sigma S\,\dd W$. Ma è costante nella realtà?
+Consideriamo una call: il suo prezzo
+\[
+  C(t, S) = S e^{-q(T-t)}N(d_1) - E e^{-r(T-t)}N(d_2)
+\]
+dipende anche da $\sigma$, attraverso $d_1$ e $d_2$. La derivata del
+prezzo rispetto a $\sigma$ si chiama \emph{Vega}.
+
+\begin{formula}[Vega di una call (e di una put)]
+\[
+  \text{Vega}(t, S) = \pd{C(t, S)}{\sigma}
+  = S e^{-q(T-t)}\,n(d_1)\,\sqrt{T - t} > 0,
+  \qquad n(x) = \frac{e^{-x^2/2}}{\sqrt{2\pi}} .
+\]
+Per la parità put-call la put ha lo stesso Vega.
+\end{formula}
+
+\begin{correzione}[formula del Vega]
+Le slide scrivono $\text{Vega}(t, S) = S e^{-q(T-t)}\,n(d_1)$, senza il
+fattore $\sqrt{T - t}$. Le due espressioni coincidono solo quando
+$T - t = 1$ (come nell'esempio numerico delle slide). La dimostrazione è
+qui sotto.
+\end{correzione}
+
+\begin{approfondimento}[derivazione del Vega]
+Sia $\tau = T - t$. Usiamo l'identità
+\[
+  S e^{-q\tau}\,n(d_1) = E e^{-r\tau}\,n(d_2),
+\]
+dimostrata nella \cref{sec:greche} sulle greche.
+Derivando $C$ rispetto a $\sigma$ con la regola della catena
+($N' = n$):
+\[
+  \pd{C}{\sigma} = S e^{-q\tau}n(d_1)\pd{d_1}{\sigma} - E e^{-r\tau}n(d_2)\pd{d_2}{\sigma},
+  \qquad \pd{d_2}{\sigma} = \pd{d_1}{\sigma} - \sqrt\tau .
+\]
+Per l'identità i termini in $\partial d_1/\partial\sigma$ si cancellano e
+resta $\pd{C}{\sigma} = E e^{-r\tau}n(d_2)\sqrt\tau = S e^{-q\tau}n(d_1)\sqrt\tau$.
+
+Poiché il Vega è strettamente positivo, il prezzo della call è una
+funzione \emph{strettamente crescente} di $\sigma$: questo garantisce che
+la volatilità implicita, quando esiste, è unica.
+\end{approfondimento}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.68\linewidth]{cap5-vega}
+  \caption{Vega della call ($E = 100$, $r = 0{,}05$, $\sigma = 0{,}3$,
+  $q = 0$) in funzione di $S$ per tre tempi alla scadenza: è massimo
+  vicino allo strike e cresce con il tempo residuo.}
+\end{figure}
+
+% titolo, frase introduttiva e listato restano sulla stessa pagina
+\Needspace{18\baselineskip}
+\subsection{Il prezzo come funzione di \texorpdfstring{$\sigma$}{sigma}}
+
+Possiamo rappresentare il prezzo della call in funzione di $\sigma$. Le
+slide usano la funzione \texttt{bssigma} (qui in Octave), che calcola call e put
+(quest'ultima con la parità put-call con dividendi):
+
+\begin{lstlisting}[language=Octave]
+function [ycall, yput] = bssigma(r, sig, qdiv, T, t0, E, S0)
+    d1 = (log(S0 / E) + (r - qdiv + 0.5 * sig .* sig) * (T - t0)) ./ (sig * sqrt(T - t0));
+    d2 = d1 - (sig * sqrt(T - t0));
+    n1 = normcdf(d1);
+    n2 = normcdf(d2);
+    ycall = S0 * n1 * exp(-qdiv * (T - t0)) - E * (exp(-r * (T - t0))) * n2;
+    % parita' put-call
+    yput = ycall + E * exp(-r * (T - t0)) - S0 * exp(-qdiv * (T - t0));
+end
+\end{lstlisting}
+
+% =====================================================================
+\section{La volatilità implicita}
+% =====================================================================
+
+\subsection{Definizione}
+
+Supponiamo di leggere (sul giornale o su internet) il prezzo osservato
+di un'opzione oggi, per esempio $C(0, S(0)) = 10$. Qual è il valore di
+$\sigma$ per cui la formula di Black--Scholes dà proprio $10$? È la
+\emph{volatilità implicita} nel prezzo dell'opzione.
+
+\begin{formula}[Volatilità implicita]
+Dato il prezzo osservato $\bar C$, la volatilità implicita $\sigma^*$ è
+la soluzione dell'equazione
+\[
+  C\bigl(0, S(0); \sigma\bigr) - \bar C = 0
+\]
+nell'incognita $\sigma$ (tutti gli altri parametri sono noti).
+\end{formula}
+
+Graficamente, $\sigma^*$ è l'ascissa del punto in cui la curva
+$\sigma \mapsto C(0, S(0))$ incontra la retta orizzontale di quota
+$\bar C$. È un'equazione \emph{non lineare} che non si risolve in forma
+chiusa: serve un metodo numerico, come il metodo di bisezione.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.7\linewidth]{cap5-prezzo-sigma}
+  \caption{Prezzo della call in funzione di $\sigma$ per $S(0) = E = 100$,
+  $T = 1$, $r = 0{,}02$, $q = 0$. Il prezzo osservato $\bar C = 10$
+  corrisponde alla volatilità implicita $\sigma^* \approx \IVsigma$. Per
+  $\sigma \to 0$ il prezzo tende a $\max(S(0) - Ee^{-rT}, 0) = \IVczero$.}
+\end{figure}
+
+\begin{osservazione}
+Le slide riportano $\sigma^* \approx 0{,}2355$ per un esempio i cui dati
+(file \texttt{dati.m}) non sono mostrati. In questa dispensa usiamo i
+dati espliciti indicati nella figura, per i quali $\sigma^* \approx
+\IVsigma$; il procedimento è identico.
+\end{osservazione}
+
+\subsection{Il metodo di bisezione}
+\label{sec:bisezione}
+
+Il metodo di bisezione è un metodo iterativo basato sul teorema degli
+zeri.
+
+\begin{teorema}[degli zeri]
+Sia $f$ definita e continua sull'intervallo $[\sigma_A, \sigma_B]$, con
+segni opposti agli estremi: $f(\sigma_A)\,f(\sigma_B) < 0$. Allora esiste
+almeno un $\sigma^* \in (\sigma_A, \sigma_B)$ tale che $f(\sigma^*) = 0$.
+\end{teorema}
+
+Poniamo $f(\sigma) = C(0, S(0); \sigma) - \bar C$ e cerchiamo lo zero
+$\sigma^*$.
+\begin{enumerate}
+  \item Si parte da un intervallo $[\sigma_A, \sigma_B]$ che contiene
+        $\sigma^*$, scelto in modo empirico: per esempio $[0;\ 0{,}6]$
+        ($\sigma_A = 0$, $\sigma_B = 0{,}6$), o uno più grande come
+        $[0, 2]$. Nell'esempio $f(\sigma_A) < 0$ e $f(\sigma_B) > 0$.
+  \item Si calcola il punto medio $\sigma_M = \frac12(\sigma_A + \sigma_B)$
+        (nell'esempio $\sigma_M = 0{,}3$) e $f(\sigma_M)$.
+  \item Fra le due metà $[\sigma_A, \sigma_M]$ e $[\sigma_M, \sigma_B]$ si
+        sceglie quella agli estremi della quale $f$ ha segni opposti.
+        Nell'esempio $f(\sigma_M) > 0$ e $f(\sigma_A) < 0$: il nuovo
+        intervallo è $[\sigma_A, \sigma_M]$.
+  \item Si ripete: punto medio $\sigma_{M,2} = \frac12(\sigma_A + \sigma_M)$,
+        scelta fra $[\sigma_A, \sigma_{M,2}]$ e $[\sigma_{M,2}, \sigma_M]$,
+        e così via.
+\end{enumerate}
+Ogni nuovo intervallo è metà del precedente e $f$ ha segni opposti ai
+suoi estremi, quindi (per il teorema) contiene la soluzione $\sigma^*$.
+Si itera fino a un intervallo ``finale'' $[\sigma_{f,1}, \sigma_{f,2}]$
+più piccolo di una tolleranza $\varepsilon$, cioè
+$\sigma_{f,2} - \sigma_{f,1} \le \varepsilon$, e si approssima $\sigma^*$
+con il punto medio.
+
+\begin{formula}[Bisezione: approssimazione ed errore]
+\[
+  \sigma^*_{ap} = \tfrac12(\sigma_{f,1} + \sigma_{f,2}),
+  \qquad
+  |\sigma^*_{ap} - \sigma^*| \le \tfrac12\varepsilon .
+\]
+\end{formula}
+
+\begin{correzione}[segno agli estremi]
+Una slide scrive ``$f(\sigma_A) < 0$ e $f(\sigma_B) < 0$'': è un
+refuso. Il metodo richiede segni opposti, e infatti la slide successiva
+usa $f(\sigma_B) > 0$.
+\end{correzione}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.7\linewidth]{cap5-bisezione}
+  \caption{La funzione $f(\sigma) = C(0, S(0)) - \bar C$ con i primi
+  quattro punti medi del metodo di bisezione partendo da $[0;\ 0{,}6]$.}
+\end{figure}
+
+\begin{esempio}[le prime iterazioni]
+Con i dati della figura ($\bar C = 10$), partendo da $\sigma_A = 0$,
+$\sigma_B = 0{,}6$:
+\begin{center}
+\small
+\input{figure/tab-bisezione}
+\end{center}
+Proseguendo fino alla tolleranza $\varepsilon = 10^{-6}$ del codice
+Octave ($\IVnit$ iterazioni) si ottiene $\sigma^* \approx \IVsigma$.
+\end{esempio}
+
+\begin{approfondimento}[quante iterazioni servono]
+Dopo $n$ iterazioni l'intervallo è lungo $(\sigma_B - \sigma_A)/2^n$.
+Per scendere sotto la tolleranza $\varepsilon$ servono quindi
+\[
+  n \ge \log_2\frac{\sigma_B - \sigma_A}{\varepsilon}
+\]
+iterazioni: con $[0;\ 0{,}6]$ ed $\varepsilon = 10^{-6}$ bastano $\IVnit$
+iterazioni. L'errore si dimezza a ogni passo: la convergenza è lenta ma
+sicura, e il metodo richiede solo la continuità di $f$ e un intervallo
+iniziale con segni opposti.
+\end{approfondimento}
+
+Il codice delle slide, in Octave (il file \texttt{dati.m} contiene i
+parametri \texttt{r}, \texttt{qdiv}, \texttt{T}, \texttt{t0}, \texttt{E},
+\texttt{S0}):
+
+\begin{lstlisting}[language=Octave]
+clear all;
+dati;
+Cbar = 10;
+epsi = 1.0e-6;
+sigA = 0;
+sigB = 0.6;
+ycallA = bssigma(r, sigA, qdiv, T, t0, E, S0) - Cbar;
+ycallB = bssigma(r, sigB, qdiv, T, t0, E, S0) - Cbar;
+while (sigB - sigA) > epsi
+    sigM = 0.5 * (sigA + sigB);
+    ycallM = bssigma(r, sigM, qdiv, T, t0, E, S0) - Cbar;
+    if (ycallM * ycallA) > 0  % stesso segno: lo zero sta in [sigM, sigB]
+        sigA = sigM;
+        ycallA = ycallM;
+    else  % segni opposti: lo zero sta in [sigA, sigM]
+        sigB = sigM;
+        ycallB = ycallM;
+    end
+end
+sigmastar = 0.5 * (sigA + sigB)
+\end{lstlisting}
+
+\begin{osservazione}
+Con \texttt{sigA = 0} la formula di \texttt{bssigma} divide per zero; in
+Octave il risultato è comunque corretto, perché $d_1, d_2 \to \pm\infty$ e
+\texttt{normcdf} restituisce $0$ o $1$, dando il limite
+$\max(S_0 e^{-qT} - E e^{-rT}, 0)$ (con i dati della figura,
+\texttt{bssigma} con \texttt{sig = 0} restituisce $\IVczero$). Fa
+eccezione il caso in cui il numeratore di $d_1$ è \emph{esattamente}
+zero, cioè $S_0e^{-qT} = Ee^{-rT}$: si ha $0/0$ e il risultato è
+\texttt{NaN}.
+\end{osservazione}
+
+\subsection{Lo smile di volatilità}
+
+Le opzioni sullo stesso sottostante sono quotate per diverse scadenze
+$T$ e diversi strike $E$: i prezzi $\bar C$ sono disponibili per vari
+valori di $T$ ed $E$. Fissata la scadenza, possiamo calcolare la
+volatilità implicita per ogni strike quotato. Con, per esempio, cinque
+strike otteniamo cinque volatilità implicite, che possiamo
+rappresentare in un grafico.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.65\linewidth]{cap5-smile}
+  \caption{Smile di volatilità: volatilità implicite per cinque strike
+  (dati illustrativi, come nella slide). Se il modello di Black--Scholes
+  fosse esatto, i punti starebbero su una retta orizzontale.}
+\end{figure}
+
+Di solito la volatilità implicita ha la forma di un \emph{sorriso}
+(\emph{smile}): invece di essere costante, come ipotizza il modello,
+varia con lo strike. Un comportamento analogo (non costante) si osserva
+tracciando la volatilità implicita in funzione della scadenza, a strike
+fissato. È un tipico \emph{fatto stilizzato} dei mercati finanziari: la
+volatilità dei prezzi delle attività non è costante.
+
+% =====================================================================
+\section{Modelli a volatilità non costante}
+% =====================================================================
+
+Il modello lognormale, su cui si basa Black--Scholes (proposto nel
+1973), assume volatilità costante. Da allora sono stati proposti modelli
+di prezzo in cui la volatilità non è più costante. Ne vediamo due.
+
+\subsection{Il modello CEV (Constant Elasticity of Variance)}
+
+\subsubsection{Volatilità locale}
+
+Supponiamo che la volatilità dipenda dal prezzo, $\sigma = \sigma(S)$:
+\[
+  \dd S = \mu S\,\dd t + \sigma(S)\,S\,\dd W,
+  \qquad \sigma(S) = \sigma_0 S^{\beta - 1},
+\]
+con $\sigma_0 > 0$. Per $\beta = 1$ si ritrova la volatilità costante
+del modello di Black--Scholes. Sostituendo, il termine di diffusione
+diventa $\sigma_0 S^{\beta}\,\dd W$.
+
+\subsubsection{Elasticità della varianza}
+
+La varianza istantanea è $V(S) = \sigma(S)^2 = \sigma_0^2 S^{2\beta - 2}$.
+La sua \emph{elasticità} rispetto a $S$ è
+\[
+  \frac{\dd V(S)}{\dd S}\cdot\frac{S}{V(S)}
+  = \sigma_0^2 (2\beta - 2) S^{2\beta - 3}\cdot\frac{S}{\sigma_0^2 S^{2\beta - 2}}
+  = 2\beta - 2,
+\]
+che è \emph{costante}: da qui il nome del modello.
+
+\subsubsection{Effetto leva}
+
+\[
+  \frac{\dd\sigma(S)}{\dd S} = \sigma_0(\beta - 1) S^{\beta - 2}.
+\]
+Poiché $\sigma_0 > 0$ e $S > 0$, se $\beta < 1$ la derivata è
+\emph{negativa}: quando $S$ diminuisce la volatilità aumenta, e
+viceversa. È il cosiddetto \emph{effetto leva}, che il modello CEV
+permette di catturare.
+
+\begin{correzione}[effetto leva]
+Nella slide la frase è troncata (``se $\beta - 1 < 0$ (ovvero $S$ è
+negativa''): la condizione corretta è che, se $\beta < 1$, sia negativa
+la derivata $\dd\sigma(S)/\dd S$, non $S$, che è sempre positivo.
+\end{correzione}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.65\linewidth]{cap5-cev-vol}
+  \caption{Volatilità locale $\sigma(S) = \sigma_0 S^{\beta-1}$, con
+  $\sigma_0$ scelto in modo che $\sigma(100) = 0{,}3$. Per $\beta < 1$
+  la volatilità cresce quando il prezzo scende (effetto leva); per
+  $\beta = 1$ è costante.}
+\end{figure}
+
+Il modello CEV ammette formule in forma chiusa per call e put vanilla
+europee, ma sono più complesse di quelle di Black--Scholes.
+
+\subsubsection{L'equazione di tipo Black--Scholes}
+
+Per ottenere la PDE basta sostituire la volatilità costante con
+$\sigma(S) = \sigma_0 S^{\beta - 1}$; poiché
+$(\sigma_0 S^{\beta - 1})^2 S^2 = \sigma_0^2 S^{2\beta}$:
+
+\begin{formula}[PDE del modello CEV]
+\[
+  \begin{cases}
+    \dfrac{\partial D}{\partial t} + rS\dfrac{\partial D}{\partial S}
+    + \dfrac12\sigma_0^2 S^{2\beta}\dfrac{\partial^2 D}{\partial S^2} - rD = 0, & t < T,\\[3mm]
+    D(T, S) = \Payoff(S).
+  \end{cases}
+\]
+\end{formula}
+
+Si può risolvere con le differenze finite esattamente come nel
+\cref{cap:differenze-finite}, sostituendo $\sigma^2 S_i^2$ con
+$\sigma_0^2 S_i^{2\beta}$ nei coefficienti; oppure con il metodo Monte
+Carlo (\cref{cap:cev}).
+
+\subsection{Modelli a volatilità stocastica: il modello di Heston}
+
+In alternativa si può supporre che la volatilità sia essa stessa
+\emph{stocastica}. Si considera la varianza $V = \sigma^2$, così che
+\[
+  \dd S = \mu S\,\dd t + \sqrt V\, S\,\dd W,
+\]
+e si specifica un'equazione differenziale stocastica aggiuntiva per $V$
+(che, essendo stocastica, andrebbe scritta $V(t)$; omettiamo la
+dipendenza da $t$).
+
+\begin{formula}[Modello di Heston]
+\[
+  \begin{cases}
+    \dd S = \mu S\,\dd t + \sqrt V\, S\,\dd W,\\
+    \dd V = \gamma(\theta - V)\,\dd t + k\sqrt V\,\dd W^{(2)},
+  \end{cases}
+  \qquad \Corr\bigl(\dd W, \dd W^{(2)}\bigr) = \rho,
+\]
+con $\theta$, $\gamma$, $k$ parametri positivi.
+\end{formula}
+
+\begin{itemize}
+  \item $\theta$: \emph{media di lungo periodo}; si dimostra che per
+        $t \to \infty$ la media di $V(t)$ tende a $\theta$.
+  \item $\gamma$: \emph{velocità di ritorno verso la media} (\emph{mean
+        reversion}), cioè la velocità con cui la media della varianza
+        tende al valore asintotico $\theta$.
+  \item $k$: \emph{volatilità della varianza}.
+  \item $W^{(2)}$ è un processo di Wiener aggiuntivo, con correlazione
+        costante $\rho$ con $W$.
+\end{itemize}
+
+\begin{approfondimento}[la media della varianza]
+Prendendo il valore atteso dell'equazione di $V$, il termine in
+$\dd W^{(2)}$ ha media nulla e $m(t) = \Ex[V(t)]$ soddisfa l'equazione
+differenziale ordinaria
+\[
+  m'(t) = \gamma\bigl(\theta - m(t)\bigr)
+  \quad\Longrightarrow\quad
+  m(t) = \theta + \bigl(V(0) - \theta\bigr)e^{-\gamma t}
+  \xrightarrow[t\to\infty]{} \theta,
+\]
+con velocità di convergenza governata da $\gamma$. Un'altra proprietà
+utile: se vale la \emph{condizione di Feller} $2\gamma\theta \ge k^2$,
+la varianza resta strettamente positiva.
+\end{approfondimento}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap5-heston}
+  \caption{Traiettorie della varianza nel modello di Heston ($\gamma = 2$,
+  $\theta = 0{,}04$, $k = 0{,}3$, $V(0) = 0{,}10$). In nero tratteggiato
+  la media $\theta + (V(0) - \theta)e^{-\gamma t}$, che tende a $\theta$.}
+\end{figure}
+
+\subsubsection{Correlazione fra i due processi di Wiener}
+
+Che cosa significa che $W$ e $W^{(2)}$ hanno correlazione $\rho$?
+Ricordiamo che
+\[
+  W(t_2) - W(t_1) \overset{d}{=} \sqrt{t_2 - t_1}\,Z, \qquad
+  W^{(2)}(t_2) - W^{(2)}(t_1) \overset{d}{=} \sqrt{t_2 - t_1}\,Z^{(2)},
+\]
+con $Z, Z^{(2)} \sim \Norm(0,1)$; ma ora $Z$ e $Z^{(2)}$ sono correlate
+con correlazione $\rho$: sono normali standard con distribuzione
+congiunta normale bivariata e correlazione $\rho$. Come generarle si
+vedrà nel \cref{cap:basket}.
+
+Il modello di Heston fornisce ancora formule \emph{semi-analitiche} per
+call e put vanilla europee, ma coinvolgono integrali complessi e non
+sono facili da calcolare.
+
+% =====================================================================
+\section{Opzioni barriera}
+% =====================================================================
+
+Vediamo infine come cambia il problema di Black--Scholes per le opzioni
+barriera. Per semplicità consideriamo una barriera \emph{up-and-out}:
+l'opzione si estingue se esiste $t \le T$ in cui il prezzo raggiunge la
+barriera superiore $U$, cioè diventa senza valore se per qualche $t \le T$
+si ha $S(t) \ge U$.
+
+Alla PDE basta aggiungere una \emph{condizione al contorno} sulla
+barriera: se il prezzo arriva a $U$, l'opzione vale zero.
+
+\begin{formula}[Problema di Black--Scholes per una up-and-out]
+\[
+  \begin{cases}
+    \dfrac{\partial D}{\partial t} + rS\dfrac{\partial D}{\partial S}
+    + \dfrac12\sigma^2 S^2\dfrac{\partial^2 D}{\partial S^2} - rD = 0, & t < T,\ S < U,\\[3mm]
+    D(t, U) = 0, & t < T,\\[1mm]
+    D(T, S) = \Payoff(S), & S < U .
+  \end{cases}
+\]
+\end{formula}
+
+Questo permette ancora di determinare univocamente $D(t, S)$ per $t < T$;
+esistono anche soluzioni in forma chiusa (non esaminate nel corso).
+
+\begin{approfondimento}[barriera con le differenze finite]
+Con le differenze finite la barriera è naturale: il dominio in $S$ è
+$[0, U]$ (non serve troncare), con l'ultimo nodo $S_{N_S}$ uguale alla
+barriera e la condizione al contorno $U_{N_S}^{k+1} = 0$ al posto di
+quella della call vanilla. Attenzione alla notazione delle slide: la
+lettera $U$ indica sia la barriera sia, con indici, la soluzione
+numerica $U_i^k$. La
+figura confronta, con $E = 100$, $U = 130$, $r = 0{,}05$, $\sigma = 0{,}3$,
+$T = 1$, la call up-and-out con la call vanilla: la barriera abbassa
+molto il prezzo, e lo annulla avvicinandosi a $U$, perché lì è molto
+probabile toccare la barriera prima della scadenza.
+\begin{center}
+\includegraphics[width=0.7\linewidth]{cap5-barriera}
+\end{center}
+\end{approfondimento}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+Domande per l'autoverifica, scritte per questa dispensa (non sono tratte
+da prove d'esame). Le soluzioni sono nell'\cref{app:soluzioni}.
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Una call europea ($S = E = 100$, $r = 0{,}05$, $T - t = 1$,
+      $q = 0$) vale $10$. Quanto vale la put con gli stessi parametri?
+\item Perché una call americana su un titolo che non paga dividendi vale
+      quanto la corrispondente europea?
+\item Si cerca la volatilità implicita con la bisezione partendo da
+      $[0, 1]$, con tolleranza $\varepsilon = 10^{-4}$. Quante iterazioni
+      servono? Quanto vale al massimo l'errore finale?
+\item Perché la volatilità implicita, se esiste, è unica?
+\item Nel modello CEV con $\beta = 0{,}5$ e $\sigma(100) = 0{,}3$, quanto
+      valgono l'elasticità della varianza e la volatilità locale
+      $\sigma(25)$? Che cosa mostra questo risultato?
+\item Nel modello di Heston con $V(0) = 0{,}09$, $\theta = 0{,}04$,
+      $\gamma = 2$, quanto vale $\Ex[V(1)]$?
+\item Che cosa cambia nel problema di Black--Scholes per una call
+      \emph{up-and-out} con barriera $U$?
+\end{enumerate}

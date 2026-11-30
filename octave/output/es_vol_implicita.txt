@@ -1,0 +1,1 @@
+volatilita' implicita = 0.227723 dopo 20 iterazioni

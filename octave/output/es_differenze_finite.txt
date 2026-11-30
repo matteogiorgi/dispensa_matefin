@@ -1,0 +1,18 @@
+implicito
+   NS     Nt    MaxError
+   51     26    0.064761
+  101    101    0.041947
+  201    401    0.010455
+  401   1601    0.002612
+
+   NS     Nt   implicito   Crank-Nicolson   CN + 2 impliciti
+   51     26    0.064761         0.028535           0.028412
+  101     51    0.058849         0.025129           0.026392
+  201    101    0.023158         0.006268           0.006585
+  401    201    0.010036         0.001566           0.001647
+
+esplicito, NS = 101: limite di stabilita' dt circa 0.00111
+  Nt = 1001 (dt = 0.00100): max |U| = 297
+  Nt =  784 (dt = 0.00128): max |U| = 2.46e+10
+
+put in S = 100: europea 9.3542, americana (differenze finite) 9.8648

@@ -1,0 +1,811 @@
+\chapter{Probabilità e processi stocastici}
+\label{cap:probabilita}
+
+In questo capitolo:
+\begin{itemize}
+  \item richiamiamo alcuni concetti di base della probabilità;
+  \item introduciamo i processi stocastici, in particolare il processo
+        di Wiener;
+  \item introduciamo la formula di Itô e il calcolo stocastico;
+  \item descriviamo il modello lognormale per i prezzi delle attività
+        finanziarie, che è alla base del modello di Black--Scholes.
+\end{itemize}
+
+% =====================================================================
+\section{Spazi di probabilità}
+% =====================================================================
+
+\subsection{Esiti ed eventi}
+
+Una \emph{variabile casuale} associa un numero reale a ogni possibile
+esito di un esperimento aleatorio. Per definirla con rigore servono uno
+spazio di probabilità e il concetto di misurabilità.
+
+Gli eventi sono sottoinsiemi dello \emph{spazio campionario} $\Omega$.
+Gli elementi $\omega \in \Omega$ sono gli \emph{esiti elementari}; il
+relativo evento elementare è il singoletto $\{\omega\}$ (quando è
+considerato misurabile).
+
+\begin{esempio}[lancio di un dado]
+$\Omega = \{1, 2, 3, 4, 5, 6\}$; gli esiti elementari sono
+$\omega_1 = 1, \dots, \omega_6 = 6$; l'evento ``esce 1'' è
+$\{1\} \subseteq \Omega$.
+\end{esempio}
+
+\begin{definizione}[spazio di probabilità]
+Uno spazio di probabilità è una terna $(\Omega, \G, P)$ dove:
+\begin{itemize}
+  \item $\Omega$ è lo spazio campionario degli esiti possibili $\omega$;
+  \item $\G$ è una famiglia di sottoinsiemi di $\Omega$, detta
+        $\sigma$-algebra; i suoi elementi sono gli \emph{eventi
+        misurabili}, ai quali si può assegnare una probabilità;
+  \item $P$ è una misura di probabilità definita su $\G$.
+\end{itemize}
+\end{definizione}
+
+\subsection{\texorpdfstring{$\sigma$}{Sigma}-algebre}
+
+\begin{definizione}[$\sigma$-algebra]
+Dato $\Omega$, una famiglia $\G \subseteq \mathcal{P}(\Omega)$ di
+sottoinsiemi di $\Omega$ è una $\sigma$-algebra se:
+\begin{enumerate}
+  \item $\Omega \in \G$ e $\emptyset \in \G$;
+  \item se $A \in \G$, anche il complementare $\Omega \setminus A \in \G$;
+  \item se $A_1, A_2, \dots \in \G$, allora $\bigcup_{n=1}^{\infty} A_n \in \G$.
+\end{enumerate}
+\end{definizione}
+
+$\G$ è dunque chiusa per complementazione e per unioni numerabili: in
+breve, contiene gli eventi ai quali la misura assegna una probabilità.
+La scelta più piccola possibile è
+\[
+  \G = \{\emptyset, \Omega\},
+\]
+la \emph{$\sigma$-algebra banale}, che contiene solo l'evento impossibile
+e l'evento certo.
+
+\subsection{Misura di probabilità}
+
+\begin{definizione}[misura di probabilità]
+È una funzione $P : \G \to [0, 1]$ che assegna una probabilità a ogni
+evento $A \in \G$ (non ``ai sottoinsiemi di $\G$''), con
+$P(\emptyset) = 0$, $P(\Omega) = 1$ e la proprietà di
+\emph{$\sigma$-additività}: se $A_1, A_2, \dots \in \G$ sono a due a due
+disgiunti ($A_i \cap A_j = \emptyset$ per $i \neq j$),
+\[
+  P\Bigl(\bigcup_{n=1}^{\infty} A_n\Bigr) = \sum_{n=1}^{\infty} P(A_n).
+\]
+In particolare, per eventi disgiunti $A, B$: $P(A \cup B) = P(A) + P(B)$.
+\end{definizione}
+
+\begin{esempio}[stessa $\sigma$-algebra, misure diverse]
+Con $\Omega = \{1, \dots, 6\}$, $A = \{1\}$, $B = \{2, 3, 4, 5, 6\}$,
+prendiamo $\G = \{\emptyset, A, B, \Omega\}$.
+\begin{itemize}
+  \item Se il dado è equo (facce equiprobabili): $P(A) = 1/6$,
+        $P(B) = 5/6$.
+  \item Potremmo però scegliere un'altra misura sullo stesso spazio
+        misurabile: $P(A) = 1/3$, $P(B) = 2/3$ (con $P(\emptyset) = 0$,
+        $P(\Omega) = 1$).
+\end{itemize}
+I valori dipendono dall'ipotesi fatta sulla misura: la sola scelta della
+$\sigma$-algebra non li determina.
+\end{esempio}
+
+\begin{esempio}[un evento non misurabile]
+Con la stessa $\G = \{\emptyset, \{1\}, \{2,3,4,5,6\}, \Omega\}$,
+l'evento ``esce 4'' è $\{4\} \notin \G$: la probabilità $P(\{4\})$ non è
+definita da $P : \G \to [0,1]$. Si potrebbe assegnarla solo estendendo lo
+spazio misurabile e la misura. La $\sigma$-algebra individua esattamente
+gli eventi che il modello considera misurabili.
+\end{esempio}
+
+% =====================================================================
+\section{Variabili casuali}
+% =====================================================================
+
+\subsection{Definizione e misurabilità}
+
+\begin{definizione}[variabile casuale]
+Dato $(\Omega, \G, P)$, una variabile casuale reale è una funzione
+$V : \Omega \to \R$ che associa a ogni esito elementare $\omega$ il
+numero $V(\omega)$ e che è \emph{misurabile} rispetto a $\G$:
+\[
+  \{\omega \in \Omega : V(\omega) \le v\} \in \G
+  \qquad \text{per ogni } v \in \R .
+\]
+\end{definizione}
+
+Attenzione: $\omega$ è un esito elementare, non un evento (che è un
+sottoinsieme di $\Omega$). La misurabilità garantisce che sia ben
+definita la probabilità
+\[
+  P(V \le v) = P\bigl(\{\omega : V(\omega) \le v\}\bigr),
+\]
+e la condizione sulle semirette $(-\infty, v]$ basta a garantire che
+$V^{-1}(B) \in \G$ per ogni insieme $B$ della $\sigma$-algebra
+boreliana di $\R$. Non occorre che ogni singolo valore
+abbia probabilità positiva: se $V$ ha distribuzione continua,
+$P(V = v) = 0$ per ogni $v$.
+
+\begin{itemize}
+  \item Se $\G \subseteq \mathcal{H}$ (due $\sigma$-algebre sullo stesso
+        $\Omega$) e $V$ è misurabile rispetto a $\G$, lo è anche rispetto
+        a $\mathcal{H}$: ogni controimmagine di $(-\infty, v]$ che sta in
+        $\G$ sta anche in $\mathcal{H}$. Una $\sigma$-algebra più grande
+        distingue almeno altrettanti eventi.
+  \item Ogni $V : \Omega \to \R$ è misurabile rispetto ad almeno una
+        $\sigma$-algebra, per esempio $\mathcal{P}(\Omega)$.
+  \item La più piccola $\sigma$-algebra che rende $V$ misurabile è la
+        \emph{$\sigma$-algebra generata da $V$}:
+        \[
+          \sigma(V) = \{V^{-1}(B) : B \in \mathcal{B}(\R)\},
+        \]
+        dove $\mathcal{B}(\R)$ è la $\sigma$-algebra boreliana.
+        $\sigma(V)$ descrive l'informazione contenuta nell'osservazione
+        di $V$.
+\end{itemize}
+
+\subsection{Funzione di ripartizione e densità}
+
+\begin{definizione}
+La \emph{funzione di ripartizione} (\emph{cumulative distribution
+function}, CDF) di $V$ è
+\[
+  F_V(v) = P(V \le v), \qquad v \in \R .
+\]
+Esiste per ogni variabile casuale reale. Se la distribuzione è
+\emph{assolutamente continua}, esiste una funzione integrabile
+$f_V \ge 0$, la \emph{densità}, tale che
+\[
+  F_V(v) = \int_{-\infty}^{v} f_V(x)\,\dd x ,
+  \qquad
+  f_V(v) = \frac{\dd F_V(v)}{\dd v} \ \text{(quasi ovunque)},
+\]
+e per ogni $a < b$: $P(a < V \le b) = \int_a^b f_V(v)\,\dd v$.
+\end{definizione}
+
+\subsection{Valore atteso e varianza}
+
+\begin{definizione}
+Se la densità esiste e l'integrale converge assolutamente, il
+\emph{valore atteso} è
+\[
+  \Ex[V] = \int_{-\infty}^{+\infty} v\, f_V(v)\,\dd v .
+\]
+Se $\Ex[V^2] < \infty$, la \emph{varianza} è
+\[
+  \Var(V) = \Ex\bigl[(V - \Ex[V])^2\bigr]
+  = \int_\Omega \bigl(V(\omega) - \Ex[V]\bigr)^2\,\dd P(\omega)
+  = \int_{-\infty}^{+\infty} (v - \Ex[V])^2 f_V(v)\,\dd v,
+\]
+l'ultima uguaglianza valendo se $V$ ha densità. Dall'ipotesi
+$\Ex[V^2] < \infty$ seguono la finitezza di $\Ex|V|$, di $\Ex[V]$ e
+della varianza.
+\end{definizione}
+
+\begin{esempio}[distribuzione esponenziale di parametro 3]
+$f_V(v) = 3e^{-3v}$ per $v \ge 0$ e $f_V(v) = 0$ per $v < 0$. Integrando
+per parti:
+\[
+  \Ex[V] = \int_0^{\infty} 3v e^{-3v}\,\dd v
+  = \Bigl[-v e^{-3v}\Bigr]_0^{\infty} + \int_0^{\infty} e^{-3v}\,\dd v
+  = 0 + \frac13 = \frac13 .
+\]
+\end{esempio}
+
+\begin{approfondimento}[varianza dell'esponenziale]
+Integrando ancora per parti,
+$\Ex[V^2] = \int_0^\infty 3v^2 e^{-3v}\,\dd v = \bigl[-v^2e^{-3v}\bigr]_0^\infty
++ \int_0^\infty 2v e^{-3v}\,\dd v = \frac23\cdot\frac13 = \frac29$;
+quindi, con la formula $\Var(V) = \Ex[V^2] - \Ex[V]^2$ (che si ottiene
+sviluppando il quadrato nella definizione),
+$\Var(V) = \frac29 - \frac19 = \frac19$.
+\end{approfondimento}
+
+\subsection{La distribuzione normale}
+
+Con la convenzione che il secondo parametro sia la deviazione standard
+$\sigma > 0$, scriviamo $V \sim \Norm(m, \sigma)$ se
+\[
+  f_V(v) = \frac{1}{\sigma\sqrt{2\pi}} \exp\!\left(-\frac{(v - m)^2}{2\sigma^2}\right),
+  \qquad
+  F_V(v) = \int_{-\infty}^{v} \frac{1}{\sigma\sqrt{2\pi}}
+           \exp\!\left(-\frac{(x - m)^2}{2\sigma^2}\right)\dd x .
+\]
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\linewidth]{cap2-normali}
+  \caption{Densità normali. Il secondo parametro è la deviazione
+  standard.}
+\end{figure}
+
+\begin{formula}[Momenti della normale $V \sim \Norm(m, \sigma)$]
+\[
+  \Ex[V] = m, \qquad
+  \Var(V) = \Ex[(V - m)^2] = \sigma^2, \qquad
+  \Ex[(V - m)^3] = 0, \qquad
+  \Ex[(V - m)^4] = 3\sigma^4 .
+\]
+Il momento centrale di ordine quattro è tre volte il quadrato della
+varianza: $\Ex[(V-m)^4] = 3\Var(V)^2$.
+\end{formula}
+
+\paragraph{Trasformazioni lineari.}
+Se $V \sim \Norm(m, \sigma)$, per $a \neq 0$ e $b \in \R$:
+\[
+  aV + b \sim \Norm\bigl(am + b,\ |a|\sigma\bigr).
+\]
+In particolare $V + b \sim \Norm(m + b, \sigma)$; se $V \sim
+\Norm(0, \sigma)$, allora $V \overset{d}{=} \sigma Z$ con
+$Z \sim \Norm(0,1)$ (uguaglianza in distribuzione). Il valore assoluto
+$|a|$ serve perché la deviazione standard è positiva anche quando
+$a < 0$. Se $a = 0$, $aV + b = b$ è costante (distribuzione degenere).
+
+\begin{formula}[Una normale con varianza $\Delta T$]
+Se $Y \sim \Norm\bigl(0, \sqrt{\Delta T}\bigr)$ con $\Delta T > 0$ e
+$Z \sim \Norm(0, 1)$, allora
+\[
+  Y \overset{d}{=} \sqrt{\Delta T}\, Z, \qquad
+  \Ex[Y] = 0, \qquad \Var(Y) = \Delta T .
+\]
+\end{formula}
+
+Questa rappresentazione sarà usata continuamente per gli incrementi del
+processo di Wiener.
+
+% =====================================================================
+\section{Processi stocastici}
+% =====================================================================
+
+\subsection{Definizione}
+
+Sia $t$ il tempo, con $t = 0$ oggi e, per esempio, unità di misura il
+giorno. Il prezzo di un'azione domani ($t = 1$) si può rappresentare con
+una variabile casuale $V_1$; ma l'azione avrà un prezzo anche
+dopodomani ($t = 2$), fra un mese ($t \approx 30$), e così via. Una sola
+variabile casuale non basta a descriverne l'evoluzione: serve una
+famiglia di variabili casuali indicizzate da $t$.
+
+\begin{definizione}[processo stocastico]
+Un processo stocastico $\{V_t\}_{t \in \Theta}$ è una famiglia di
+variabili casuali definite su uno stesso spazio di probabilità e
+indicizzate dal tempo $t \in \Theta$.
+\begin{itemize}
+  \item Se $\Theta = \{0, 1, 2, \dots\}$ il processo è \emph{a tempo
+        discreto} (una serie temporale): $V_0, V_1, V_2, \dots$
+  \item Se $\Theta = [0, +\infty)$ il processo è \emph{a tempo continuo}.
+        Studieremo soprattutto processi di questo tipo, adatti ai
+        modelli finanziari in tempo continuo.
+\end{itemize}
+\end{definizione}
+
+\subsection{Variabili casuali e traiettorie}
+
+Un processo è una funzione di due argomenti, $V_t(\omega)$:
+\begin{itemize}
+  \item fissato un istante $t$, $V_t$ è una variabile casuale, che al
+        variare di $\omega \in \Omega$ assume i valori $V_t(\omega)$;
+  \item fissato un esito $\omega$, la funzione del tempo
+        $t \mapsto V_t(\omega)$ è una \emph{traiettoria} (o
+        \emph{realizzazione}) del processo.
+\end{itemize}
+
+\subsection{Informazione e filtrazioni}
+
+Come rappresentiamo l'informazione disponibile nel tempo? Se $V_t$ è il
+prezzo di un'azione, oggi osserviamo $V_0 = 100$, mentre i prezzi futuri
+non sono noti. Se il prezzo iniziale è noto,
+$P(V_0 = 100) = 1$ e $P(V_0 \neq 100) = 0$; ciò non significa che lo
+spazio di probabilità contenga solo due eventi: il prezzo di domani
+$V_1$ potrebbe assumere valori in $[95, 105]$, quello di dopodomani in
+$[90, 110]$, ecc.
+
+\begin{definizione}[filtrazione]
+Una famiglia di $\sigma$-algebre $\{\G_t\}_{t\in\Theta}$, con
+$\G_t \subseteq \G$, è una \emph{filtrazione} se
+\[
+  \G_s \subseteq \G_t \qquad \text{per } s \le t .
+\]
+$\G_t$ descrive gli eventi riconoscibili con l'informazione disponibile
+entro il tempo $t$.
+\end{definizione}
+
+La condizione $\G_s \subseteq \G_t$ dice che l'informazione accumulata
+può aumentare e non viene dimenticata. Un evento che non appartiene a
+$\G_t$ può comunque verificarsi: semplicemente, non è distinguibile con
+l'informazione nota a quell'istante. Non è corretto dedurne che
+l'incertezza aumenti col tempo: al contrario, nuove osservazioni possono
+ridurre l'incertezza sugli eventi futuri.
+
+\begin{definizione}[processo adattato]
+Il processo $\{V_t\}$ è \emph{adattato} alla filtrazione $\{\G_t\}$ se,
+per ogni $t$, $V_t$ è misurabile rispetto a $\G_t$:
+\[
+  \{\omega \in \Omega : V_t(\omega) \le v\} \in \G_t
+  \qquad \text{per ogni } v \in \R .
+\]
+Il valore $V_t$ è quindi determinabile con l'informazione disponibile
+entro $t$.
+\end{definizione}
+
+Per poter calcolare $P(V_t \le v)$ basta la misurabilità rispetto a
+$\G$; l'adattamento è una condizione più forte.
+
+\paragraph{Notazione e legge del processo.}
+Un processo si indica indifferentemente con $\{V_t\}_{t\in\Theta}$ o
+$\{V(t)\}_{t\in\Theta}$. Spesso lo spazio di probabilità e la
+filtrazione restano impliciti e si specifica soltanto la \emph{legge}
+del processo. Attenzione: conoscere solo le distribuzioni dei singoli
+incrementi $V_t - V_s$ non basta, in generale, a determinare la legge
+congiunta del processo; occorre specificare anche il valore iniziale e
+la struttura di dipendenza (per esempio l'indipendenza degli
+incrementi), oppure le distribuzioni congiunte a tutti i tempi.
+
+% =====================================================================
+\section{La random walk}
+% =====================================================================
+
+\begin{definizione}[random walk]
+Una random walk è un processo a tempo discreto $t = 0, 1, 2, \dots$
+definito da
+\[
+  V_0 = 0, \qquad V_t = V_{t-1} + \varepsilon_t, \quad t \ge 1,
+\]
+dove gli incrementi $\varepsilon_1, \varepsilon_2, \dots$ sono
+indipendenti e identicamente distribuiti (i.i.d.).
+\end{definizione}
+
+Nella \emph{random walk semplice simmetrica}, indipendentemente per ogni
+$t$,
+\[
+  P(\varepsilon_t = 1) = P(\varepsilon_t = -1) = \tfrac12 :
+\]
+a ogni passo il processo sale o scende di un'unità con la stessa
+probabilità. A valori diversi degli incrementi corrispondono traiettorie
+diverse, come nella figura seguente.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\linewidth]{cap2-randomwalk}
+  \caption{Cinque traiettorie della random walk semplice simmetrica.
+  Ciascuna è la funzione $t \mapsto V_t(\omega)$ per un esito $\omega$
+  fissato.}
+  \label{fig:randomwalk}
+\end{figure}
+
+\begin{approfondimento}[media e varianza della random walk]
+Poiché $V_t = \sum_{k=1}^t \varepsilon_k$ con $\Ex[\varepsilon_k] = 0$ e
+$\Var(\varepsilon_k) = \Ex[\varepsilon_k^2] = 1$, per l'indipendenza
+\[
+  \Ex[V_t] = 0, \qquad \Var(V_t) = \sum_{k=1}^t \Var(\varepsilon_k) = t .
+\]
+La dispersione cresce come $\sqrt{t}$: è la stessa legge di scala che
+ritroveremo nel processo di Wiener.
+\end{approfondimento}
+
+% =====================================================================
+\section{Il processo di Wiener}
+% =====================================================================
+
+\subsection{Definizione}
+
+\begin{definizione}[processo di Wiener standard, o moto browniano]
+Sia $\{\G_t\}$ una filtrazione. Un processo di Wiener standard
+$\{W_t\}_{t\ge 0}$ adattato a tale filtrazione soddisfa:
+\begin{enumerate}
+  \item \emph{valore iniziale:} $W_0 = 0$ quasi certamente;
+  \item \emph{indipendenza degli incrementi futuri:} per ogni
+        $0 \le s < t$, l'incremento $W_t - W_s$ è indipendente da
+        $\G_s$;
+  \item \emph{incrementi gaussiani:} per ogni $0 \le s < t$,
+        \[
+          W_t - W_s \sim \Norm\bigl(0, \sqrt{t - s}\bigr),
+        \]
+        cioè con media $0$ e varianza $t - s$;
+  \item \emph{continuità:} le traiettorie $t \mapsto W_t(\omega)$ sono
+        continue quasi certamente.
+\end{enumerate}
+\end{definizione}
+
+La \emph{stazionarietà} degli incrementi segue dalla proprietà 3: la
+loro distribuzione dipende solo da $t - s$. Dalla stessa proprietà, la
+funzione di ripartizione dell'incremento è
+\[
+  P(W_t - W_s \le v) = \int_{-\infty}^{v}
+  \frac{1}{\sqrt{2\pi(t - s)}}\exp\!\left(-\frac{x^2}{2(t - s)}\right)\dd x .
+\]
+
+\begin{formula}[Incrementi del processo di Wiener]
+\[
+  W_t - W_s \overset{d}{=} \sqrt{t - s}\; Z, \qquad Z \sim \Norm(0, 1),
+  \qquad
+  \Ex[W_t - W_s] = 0, \quad \Var(W_t - W_s) = t - s .
+\]
+\end{formula}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\linewidth]{cap2-wiener}
+  \caption{Sei traiettorie simulate del processo di Wiener su $[0, 1]$.
+  Le curve tratteggiate sono $\pm 2\sqrt{t}$: a ogni istante circa il
+  95\% delle traiettorie cade nella fascia.}
+\end{figure}
+
+\subsection{Approssimazione discreta: la random walk riscalata}
+
+Fissiamo $n \ge 1$ e discretizziamo $[0, 1]$ con i punti
+$t_i = i/n$, $i = 0, 1, \dots, n$. Siano $X_1, \dots, X_n$ variabili
+indipendenti che valgono $+1$ o $-1$ con probabilità $1/2$. Definiamo la
+\emph{random walk riscalata}
+\[
+  W_n(t_0) = 0, \qquad W_n(t_i) = W_n(t_{i-1}) + \frac{X_i}{\sqrt n},
+  \qquad \text{cioè} \qquad
+  W_n(i/n) = \frac{1}{\sqrt n}\sum_{k=1}^{i} X_k .
+\]
+Gli incrementi $W_n(t_i) - W_n(t_{i-1}) = X_i/\sqrt n$ sono i.i.d., con
+valori in $\{-1/\sqrt n, +1/\sqrt n\}$, media $0$ e varianza $1/n$:
+esattamente come gli incrementi di durata $1/n$ di un moto browniano.
+Per $n$ finito, però, questo è un processo discreto approssimante, non
+ancora un processo di Wiener.
+
+\begin{teorema}[principio di invarianza di Donsker]
+Sia $\widetilde W_n$ il processo continuo su $[0, 1]$ ottenuto
+interpolando linearmente i punti $W_n(i/n)$. Per $n \to \infty$,
+\[
+  \widetilde W_n \overset{D}{\Longrightarrow} W
+\]
+come processi in $C([0, 1])$ (convergenza in distribuzione).
+\end{teorema}
+
+Non si afferma una convergenza quasi certa di singole traiettorie
+definite sullo stesso spazio, ma la convergenza delle leggi.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap2-donsker}
+  \caption{Random walk riscalate con $n = 10$, $100$, $1000$, $10\,000$
+  passi: al crescere di $n$ le traiettorie assomigliano sempre più a
+  quelle di un moto browniano.}
+\end{figure}
+
+% =====================================================================
+\section{Equazioni differenziali stocastiche}
+% =====================================================================
+
+Consideriamo l'equazione differenziale stocastica (SDE)
+\begin{equation}
+  \dd X_t = a(t, X_t)\,\dd t + b(t, X_t)\,\dd W_t .
+  \label{eq:sde}
+\end{equation}
+Il termine $a$ è il \emph{drift} (la tendenza), il termine $b$ è il
+coefficiente di \emph{diffusione} (l'intensità delle fluttuazioni
+casuali).
+
+\begin{definizione}[soluzione forte]
+Una soluzione forte di \eqref{eq:sde} su $[0, T]$ è un processo $X$
+adattato alla filtrazione, con $X_0$ assegnato, tale che gli integrali
+siano ben definiti e
+\[
+  X_t = X_0 + \int_0^t a(s, X_s)\,\dd s + \int_0^t b(s, X_s)\,\dd W_s
+\]
+per ogni $t \in [0, T]$, quasi certamente.
+\end{definizione}
+
+La forma differenziale \eqref{eq:sde} è una notazione abbreviata di
+questa equazione integrale. Il secondo integrale non è un ordinario
+integrale di Riemann--Stieltjes, perché le traiettorie browniane sono
+quasi certamente non derivabili: per definirlo con rigore occorre
+l'\emph{integrale di Itô}. Un processo che soddisfa la SDE si chiama
+\emph{processo di Itô}.
+
+\begin{approfondimento}[idea dell'integrale di Itô]
+Per un integrando adattato $b_s$, l'integrale di Itô è il limite (in
+media quadratica) delle somme
+\[
+  \sum_{k} b_{t_k}\,\bigl(W_{t_{k+1}} - W_{t_k}\bigr),
+\]
+in cui l'integrando è valutato all'\emph{estremo sinistro} di ogni
+intervallo: $b_{t_k}$ è noto al tempo $t_k$, mentre l'incremento
+successivo è indipendente da $\G_{t_k}$. Ne segue che
+$\Ex\bigl[\int_0^t b_s\,\dd W_s\bigr] = 0$. Questa scelta corrisponde
+esattamente a una strategia finanziaria: le quantità detenute si
+decidono con l'informazione disponibile, prima di osservare la
+variazione dei prezzi.
+\end{approfondimento}
+
+% =====================================================================
+\section{La formula di Itô}
+% =====================================================================
+
+\subsection{Enunciato}
+
+\begin{teorema}[formula di Itô, forma integrale]
+Sia $\dd X_t = a(t, X_t)\,\dd t + b(t, X_t)\,\dd W_t$ e sia $f(t, x)$
+una funzione di classe $C^{1,2}$ (una volta derivabile con continuità
+in $t$, due volte in $x$), sotto le consuete ipotesi di integrabilità.
+Per ogni $t \in [0, T]$,
+\[
+  f(t, X_t) = f(0, X_0) + \int_0^t f_s(s, X_s)\,\dd s
+  + \int_0^t f_x(s, X_s)\,\dd X_s
+  + \frac12\int_0^t b^2(s, X_s)\, f_{xx}(s, X_s)\,\dd s,
+\]
+con $f_s = \partial f/\partial s$, $f_x = \partial f/\partial x$,
+$f_{xx} = \partial^2 f/\partial x^2$; l'integrale rispetto a $\dd X_s$ è
+inteso nel senso di Itô.
+\end{teorema}
+
+La corrispondente forma differenziale, omettendo gli argomenti (le
+derivate sono valutate in $(t, X_t)$), è:
+
+\begin{formula}[Formula di Itô]
+Per $\dd X = a\,\dd t + b\,\dd W$ e $f = f(t, X)$:
+\[
+  \dd f = \frac{\partial f}{\partial t}\,\dd t
+        + \frac{\partial f}{\partial x}\,\dd X
+        + \frac12\, b^2\, \frac{\partial^2 f}{\partial x^2}\,\dd t
+  \qquad\Bigl(\dd f = f_t\,\dd t + f_x\,\dd X + \tfrac12 b^2 f_{xx}\,\dd t\Bigr).
+\]
+Sostituendo $\dd X$:
+\[
+  \dd f = \Bigl(f_t + a f_x + \tfrac12 b^2 f_{xx}\Bigr)\dd t + b f_x\,\dd W .
+\]
+\end{formula}
+
+Per una funzione $f(t, x)$ di una variabile \emph{deterministica} $x$,
+la formula di Taylor al primo ordine darebbe $\dd f = f_t\,\dd t +
+f_x\,\dd x$. La differenza è il termine aggiuntivo
+$\tfrac12 b^2 f_{xx}\,\dd t$, dovuto alla componente browniana di $X$.
+
+\subsection{Spiegazione euristica del termine aggiuntivo}
+
+Per gli incrementi di un processo browniano il primo ordine di Taylor
+non basta. Per un incremento $\Delta X = a\,\Delta t + b\,\Delta W$, lo
+sviluppo al secondo ordine suggerisce
+\[
+  \Delta f \approx f_t\,\Delta t + f_x\,\Delta X + \tfrac12 f_{xx}(\Delta X)^2 .
+\]
+Il punto cruciale: $\Delta W$ ha ordine tipico $\sqrt{\Delta t}$ (la
+sua deviazione standard), quindi il suo quadrato ha ordine $\Delta t$,
+lo stesso ordine dei termini che teniamo. Invece i termini
+$f_{tt}(\Delta t)^2$ e $f_{tx}\,\Delta t\,\Delta X$ (se le derivate
+esistono) sono di ordine superiore e si trascurano. Sviluppando il
+quadrato:
+\[
+  (\Delta X)^2 = a^2(\Delta t)^2 + 2ab\,\Delta t\,\Delta W + b^2(\Delta W)^2 .
+\]
+I primi due termini non contribuiscono nel limite delle somme di Itô
+(sono di ordine $\Delta t^2$ e $\Delta t^{3/2}$); per $\Delta t \to 0$
+si può dimostrare che $(\dd W_t)^2 = \dd t$. L'argomento è euristico: il
+risultato rigoroso si basa sulla \emph{variazione quadratica} del moto
+browniano.
+
+\begin{approfondimento}[perché $(\dd W)^2 = \dd t$]
+Dividiamo $[0, t]$ in $n$ intervalli di ampiezza $h = t/n$ e sia
+$Q_n = \sum_{k=1}^{n} (\Delta W_k)^2$, con $\Delta W_k \overset{d}{=}
+\sqrt h\, Z_k$ indipendenti. Allora
+\[
+  \Ex[Q_n] = \sum_k h\,\Ex[Z_k^2] = nh = t, \qquad
+  \Var(Q_n) = \sum_k h^2 \Var(Z_k^2) = n h^2 \cdot 2 = \frac{2t^2}{n}
+  \longrightarrow 0,
+\]
+dove si è usato $\Var(Z^2) = \Ex[Z^4] - (\Ex[Z^2])^2 = 3 - 1 = 2$ (dal
+momento quarto della normale). Quindi la somma dei quadrati degli
+incrementi tende a $t$, non a zero: il ``quadrato'' di $\dd W$ si
+comporta come $\dd t$, in modo non casuale.
+\end{approfondimento}
+
+\subsection{Le regole del calcolo di Itô}
+
+\begin{formula}[Tabellina di Itô]
+\[
+  (\dd t)^2 = 0, \qquad \dd t\,\dd W_t = 0, \qquad (\dd W_t)^2 = \dd t .
+\]
+Quindi, per $\dd X_t = a\,\dd t + b\,\dd W_t$: \quad $(\dd X_t)^2 = b^2\,\dd t$.
+\end{formula}
+
+Con queste regole lo sviluppo di Taylor al secondo ordine,
+$\dd f = f_t\,\dd t + f_x\,\dd X + \tfrac12 f_{xx}(\dd X)^2$, conduce
+esattamente alla formula di Itô.
+
+\subsection{Esempio: il differenziale di \texorpdfstring{$W_t^2$}{W²}}
+
+Poniamo $f(t, x) = x^2$ e $X_t = W_t$, cioè
+$\dd X_t = 0\cdot\dd t + 1\cdot\dd W_t$ ($a = 0$, $b = 1$). Le derivate
+sono
+\[
+  \frac{\partial f}{\partial t} = 0, \qquad
+  \frac{\partial f}{\partial x} = 2x, \qquad
+  \frac{\partial^2 f}{\partial x^2} = 2 .
+\]
+Per la formula di Itô:
+\[
+  \dd(W_t^2) = 0\cdot\dd t + 2W_t\,\dd W_t + \tfrac12\cdot 1^2\cdot 2\,\dd t .
+\]
+
+\begin{formula}[Differenziale di $W_t^2$]
+\[
+  \dd(W_t^2) = 2W_t\,\dd W_t + \dd t,
+  \qquad\text{cioè}\qquad
+  W_t^2 = 2\int_0^t W_s\,\dd W_s + t
+\]
+(usando $W_0 = 0$ quasi certamente).
+\end{formula}
+
+Con il calcolo ordinario avremmo $\dd(x^2) = 2x\,\dd x$: il termine
+$\dd t$ è l'effetto della variazione quadratica.
+
+\begin{approfondimento}[un controllo sul valore atteso]
+Prendendo il valore atteso dell'ultima formula, l'integrale di Itô ha
+media nulla, quindi $\Ex[W_t^2] = t$: è proprio la varianza di
+$W_t \sim \Norm(0, \sqrt t)$. Il termine ``in più'' della formula di Itô
+è indispensabile per ottenere il risultato giusto.
+\end{approfondimento}
+
+% =====================================================================
+\section{Il moto browniano geometrico (modello lognormale)}
+% =====================================================================
+
+\subsection{Il modello}
+
+Sia $S_t$ il prezzo di un'azione. Come primo passo potremmo descrivere
+una tendenza deterministica con l'equazione differenziale ordinaria
+\[
+  \dd S_t = \mu S_t\,\dd t,
+\]
+dove $\mu \in \R$ è un parametro costante (il \emph{drift}): è lo
+stesso modello del conto bancario, con soluzione $S_t = S_0 e^{\mu t}$, e
+non contiene le fluttuazioni casuali dei prezzi. Introduciamole
+aggiungendo un termine browniano:
+
+\begin{formula}[Moto browniano geometrico]
+\[
+  \dd S_t = \mu S_t\,\dd t + \sigma S_t\,\dd W_t,
+  \qquad \mu \in \R,\ \sigma \ge 0,\ S_0 > 0 .
+\]
+\end{formula}
+
+Il parametro $\sigma$ è la \emph{volatilità} istantanea del rendimento
+logaritmico, per unità di radice del tempo: su un intervallo di durata
+$h$ (coefficienti costanti) la deviazione standard del rendimento
+logaritmico è
+\[
+  \sd\!\left(\log\frac{S_{t+h}}{S_t}\right) = \sigma\sqrt h .
+\]
+Il processo $S_t$ si chiama \emph{moto browniano geometrico}; ne
+cerchiamo la soluzione.
+
+\subsection{Rendimento logaritmico}
+
+Poniamo
+\[
+  Y_t = \log\frac{S_t}{S_0}, \qquad\text{cioè}\qquad S_t = S_0\, e^{Y_t}.
+\]
+La soluzione che troveremo mostrerà che $S_t > 0$ quasi certamente,
+rendendo legittimo il logaritmo.
+
+$Y_t$ è il \emph{rendimento logaritmico} cumulato. Se $Y_t$ è piccolo,
+lo sviluppo di Taylor $e^{Y_t} = 1 + Y_t + O(Y_t^2)$ dà
+$S_t \approx S_0(1 + Y_t)$, cioè
+\[
+  Y_t \approx \frac{S_t - S_0}{S_0}:
+\]
+per variazioni relative piccole, il rendimento logaritmico approssima il
+rendimento semplice.
+
+\subsection{Soluzione con la formula di Itô}
+
+Applichiamo la formula di Itô a $Y_t = f(S_t)$ con
+\[
+  f(s) = \log\frac{s}{S_0}, \quad s > 0, \qquad
+  \frac{\partial f}{\partial t} = 0, \qquad
+  f'(s) = \frac1s, \qquad
+  f''(s) = -\frac{1}{s^2}.
+\]
+Il coefficiente di diffusione di $S_t$ è $b = \sigma S_t$, quindi
+\[
+  \dd Y_t = \frac{\partial f}{\partial t}\dd t + f'(S_t)\,\dd S_t
+          + \frac12(\sigma S_t)^2 f''(S_t)\,\dd t
+  = \frac{1}{S_t}\dd S_t + \frac12\sigma^2 S_t^2\left(-\frac{1}{S_t^2}\right)\dd t
+  = \frac{1}{S_t}\dd S_t - \frac12\sigma^2\,\dd t .
+\]
+(Nella formula di Itô compare $f''$, non il quadrato di $f'$.)
+Sostituendo $\dd S_t = \mu S_t\,\dd t + \sigma S_t\,\dd W_t$:
+\[
+  \dd Y_t = \frac{1}{S_t}\bigl(\mu S_t\,\dd t + \sigma S_t\,\dd W_t\bigr)
+            - \frac12\sigma^2\,\dd t
+          = \Bigl(\mu - \frac12\sigma^2\Bigr)\dd t + \sigma\,\dd W_t .
+\]
+Il secondo membro ha coefficienti costanti. Integriamo dall'istante
+iniziale $t_0$, in cui il prezzo vale $S_0$ (di solito $t_0 = 0$), a $t$:
+\[
+  Y_t - Y_{t_0} = \Bigl(\mu - \frac12\sigma^2\Bigr)(t - t_0) + \sigma(W_t - W_{t_0}),
+\]
+e poiché in $t_0$ il prezzo è $S_0$, si ha $Y_{t_0} = \log(S_0/S_0) = 0$. Infine
+$S_t = S_0 e^{Y_t}$:
+
+\begin{formula}[Soluzione del moto browniano geometrico]
+\[
+  S_t = S_0 \exp\!\left[\Bigl(\mu - \frac12\sigma^2\Bigr)(t - t_0)
+        + \sigma\bigl(W_t - W_{t_0}\bigr)\right].
+\]
+Con $t_0 = 0$ e $W_t \overset{d}{=} \sqrt t\,Z$:\quad
+$S_t \overset{d}{=} S_0 \exp\bigl[(\mu - \tfrac12\sigma^2)t + \sigma\sqrt t\, Z\bigr]$.
+\end{formula}
+
+Il drift del logaritmo è $\mu - \sigma^2/2$, non $\mu$: la correzione
+$-\sigma^2/2$ viene dal termine di Itô.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap2-gbm-traiettorie}
+  \caption{Traiettorie del moto browniano geometrico con $S_0 = 100$,
+  $\mu = 0{,}08$, $\sigma = 0{,}3$. In nero tratteggiato il valore atteso
+  $\Ex[S_t] = S_0 e^{\mu t}$ (vedi l'approfondimento più sotto).}
+\end{figure}
+
+\subsection{Distribuzione del prezzo}
+
+Per $\sigma > 0$ e $t > t_0$, poiché $W_t - W_{t_0} \sim
+\Norm(0, \sqrt{t - t_0})$, il rendimento logaritmico è normale:
+\[
+  Y_t = \log\frac{S_t}{S_0} \sim
+  \Norm\!\left(\Bigl(\mu - \frac12\sigma^2\Bigr)(t - t_0),\ \sigma\sqrt{t - t_0}\right).
+\]
+
+\begin{formula}[Il prezzo è lognormale]
+I rendimenti logaritmici sono normali, con media
+$m_t = (\mu - \sigma^2/2)(t - t_0)$ e varianza $\sigma^2(t - t_0)$.
+Quindi $\log S_t = \log S_0 + Y_t$ è normale e $S_t$ ha distribuzione
+\emph{lognormale} (per $\sigma > 0$).
+\end{formula}
+
+I rendimenti semplici $S_t/S_0 - 1$, invece, non sono normali. Se
+$\sigma = 0$ il prezzo è deterministico: $S_t = S_0 e^{\mu(t - t_0)}$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\linewidth]{cap2-lognormale}
+  \caption{Densità lognormale di $S(t)$ per $S_0 = 100$,
+  $\mu = 0{,}08$, $\sigma = 0{,}3$ e tre orizzonti: al crescere di $t$
+  la distribuzione si allarga e diventa più asimmetrica.}
+\end{figure}
+
+\begin{approfondimento}[valore atteso del prezzo]
+Se $Y \sim \Norm(m, s)$, allora $\Ex[e^Y] = e^{m + s^2/2}$ (si ottiene
+completando il quadrato nell'integrale della densità normale). Con
+$t_0 = 0$, $m = (\mu - \sigma^2/2)t$ e $s^2 = \sigma^2 t$:
+\[
+  \Ex[S_t] = S_0\, e^{(\mu - \sigma^2/2)t + \sigma^2 t/2} = S_0\, e^{\mu t}.
+\]
+Il drift $\mu$ è dunque il rendimento \emph{medio} istantaneo del
+titolo: in media il prezzo cresce come nel modello deterministico
+$\dd S = \mu S\,\dd t$. Questo fatto sarà importante nel
+\cref{cap:black-scholes}, quando $\mu$ verrà sostituito da $r$.
+\end{approfondimento}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+Domande per l'autoverifica, scritte per questa dispensa (non sono tratte
+da prove d'esame). Le soluzioni sono nell'\cref{app:soluzioni}.
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Per il lancio di un dado si considera
+      $\G = \{\emptyset, \{1,2\}, \{3,4,5,6\}, \Omega\}$. È una
+      $\sigma$-algebra? La variabile $V(\omega) = \omega$ (il numero
+      uscito) è misurabile rispetto a $\G$?
+\item Se $Y \sim \Norm(2, 3)$ (deviazione standard $3$), qual è la
+      distribuzione di $2Y - 1$?
+\item Per un processo di Wiener, qual è la distribuzione di $W_4 - W_1$?
+      Quanto valgono $\Ex[(W_4 - W_1)^2]$ e $\Prob(W_4 - W_1 > 0)$?
+\item Calcolare $\dd(W_t^3)$ con la formula di Itô.
+\item Il prezzo segue $\dd S = 0{,}1\,S\,\dd t + 0{,}2\,S\,\dd W$ con
+      $S_0 = 50$. Qual è la distribuzione di $\ln(S_1/S_0)$? Quanto
+      valgono $\Ex[S_1]$ e la mediana di $S_1$?
+\item Perché il drift del logaritmo del prezzo è $\mu - \sigma^2/2$ e non
+      $\mu$?
+\end{enumerate}

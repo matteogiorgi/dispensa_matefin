@@ -1,0 +1,21 @@
+# PDF compilato: si rigenera con make (o latexmk -pdf dispensa.tex)
+dispensa.pdf
+
+# LaTeX: file intermedi di latexmk
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.out
+*.toc
+*.synctex.gz
+*.bbl
+*.blg
+*.bcf
+*.run.xml
+
+# segnaposto del Makefile per le figure gia' generate
+figure/.fatto
+
+# MATLAB / Octave
+octave-workspace

@@ -1,0 +1,28 @@
+\chapter{Elenco delle correzioni}
+\label{app:correzioni}
+
+Errori e imprecisioni delle slide originali corretti in questa dispensa,
+nell'ordine in cui compaiono.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.35}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{2.6cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Slide & Nelle slide & Versione corretta \\
+\midrule
+1 (Python) & \texttt{np.array([1 2 3])} & \texttt{np.array([1, 2, 3])} (servono le virgole) \\
+1 (stabilità) & $\Delta t \le 2/a$ & $0 < \Delta t < 2/a$: con l'uguale $y_i = (-1)^i$ non decade \\
+3 (future) & guadagno $0{,}532$ USD per azione, $532$ USD in totale; $F = 2{,}032$ nel grafico & $F = 2{,}0302$; guadagno $0{,}5302$ USD per azione, $530{,}2$ USD in totale \\
+3 (binomiale) & $D = 27{,}475$ & $D = 24{,}25/1{,}0425 \approx 23{,}26$ \\
+3 (dividendi) & ``dividendo continuo costante $q$ per azione'' & $q$ è un tasso: il dividendo per azione in $\dd t$ è $qS\,\dd t$ \\
+4 (griglia) & ultimo nodo $\tau_{NS}$ & $\tau_{N_t} = T$ \\
+4 (strike sulla griglia) & con $\Smax = 4E$, $N_S = 401$: $S_{201} = E$ & $S_{201} = \Smax/2 = 2E$; lo strike è $S_{101} = \Smax/4$ \\
+5 (Vega) & $\text{Vega} = Se^{-q(T-t)}n(d_1)$ & $\text{Vega} = Se^{-q(T-t)}n(d_1)\sqrt{T-t}$ \\
+5 (bisezione) & ``$f(\sigma_A) < 0$ e $f(\sigma_B) < 0$'' & $f(\sigma_A) < 0$ e $f(\sigma_B) > 0$ (segni opposti) \\
+5 (CEV) & ``se $\beta - 1 < 0$ (ovvero $S$ è negativa'' & se $\beta < 1$ è negativa $\dd\sigma/\dd S$ (effetto leva) \\
+6 (prezzi negativi) & ``anche se $\beta = 1{,}1$ (modello log-normale)'' & il modello lognormale è $\beta = 1$ \\
+6 (prezzi negativi) & negativi ``per $Z < -3$'' & la soglia dipende da $\Delta t$: $Z < -3$ circa per $\Delta t \approx 0{,}5$ \\
+\bottomrule
+\end{tabularx}
+\end{center}

@@ -1,0 +1,846 @@
+\chapter{Richiami di matematica finanziaria e metodi numerici}
+\label{cap:richiami}
+
+Questo capitolo contiene tre gruppi di argomenti, che verranno usati in
+tutto il corso:
+\begin{itemize}
+  \item alcuni richiami di matematica finanziaria classica: interesse,
+        montante, valore attuale, capitalizzazione composta e continua,
+        fattore di sconto esponenziale;
+  \item il metodo delle differenze finite per le equazioni
+        differenziali ordinarie (metodi di Eulero esplicito e
+        implicito);
+  \item i concetti di base di investimento, portafoglio, vendita allo
+        scoperto e arbitraggio.
+\end{itemize}
+
+% =====================================================================
+\section{Interesse, montante e capitalizzazione composta}
+% =====================================================================
+
+\subsection{Capitale, montante, interesse e tasso}
+
+Supponiamo di depositare oggi in banca un capitale $C = 1000$ euro, e
+che la banca ci garantisca di trovare sul conto, fra un anno, $1100$
+euro.
+
+\begin{itemize}
+  \item $C = 1000$ è il \emph{capitale}.
+  \item $M = 1100$ è il \emph{montante} fra un anno.
+  \item La differenza fra montante e capitale è l'\emph{interesse}:
+        $I = M - C = 1100 - 1000 = 100$ euro.
+  \item Il \emph{tasso di interesse} dell'operazione è il rapporto fra
+        interesse e capitale:
+        \[
+          i = \frac{I}{C} = \frac{100}{1000} = 0{,}1 \quad (10\%).
+        \]
+\end{itemize}
+
+Dalle definizioni, in un anno $I = iC$ e $M = C + I$, quindi
+\[
+  M = C + iC = C(1 + i).
+\]
+
+\subsection{Capitalizzazione composta annua}
+
+Supponiamo ora di lasciare in banca i $1000$ euro per due anni. Di
+solito la banca applica un tasso \emph{composto annualmente}: alla fine
+del primo anno l'interesse matura, viene versato sul conto e si somma
+al capitale; durante il secondo anno l'interesse si calcola sul
+capitale presente alla fine del primo anno.
+
+\begin{esempio}[tasso composto annuo del 10\% per due anni]
+\begin{itemize}
+  \item Primo anno: $I = iC = 0{,}1 \cdot 1000 = 100$; il nuovo capitale
+        è $1000 + 100 = 1100$.
+  \item Secondo anno: $I = 0{,}1 \cdot 1100 = 110$; il montante finale è
+        $M = 1100 + 110 = 1210$ euro.
+\end{itemize}
+In formula: $M = 1000\,(1 + 0{,}1)^2 = 1210$.
+\end{esempio}
+
+In generale il montante dopo un anno, $C(1+i)$, diventa il capitale del
+secondo anno, che produce il montante $C(1+i)(1+i) = C(1+i)^2$, e così
+via. Dopo $n$ anni:
+
+\begin{formula}[Capitalizzazione composta]
+\[
+  M = C\,(1 + i)^n .
+\]
+\end{formula}
+
+\subsection{Valore attuale e fattore di sconto}
+
+Il valore del denaro varia nel tempo. Se il mercato garantisce un tasso
+annuo $i$ \emph{certo} (cioè senza rischio), avere $1000$ euro oggi
+non è come averli fra un anno: dal punto di vista finanziario,
+$1000$ euro oggi equivalgono a $1000(1+i)$ euro fra un anno, e $1$ euro
+oggi equivale a $1+i$ euro fra un anno.
+
+Chiediamoci il contrario: quale somma $v$ dovrei avere oggi per essere
+equivalente a $1$ euro fra un anno? Investendo $v$ al tasso $i$, fra un
+anno avrei $v(1+i)$, che deve valere $1$:
+\[
+  v(1 + i) = 1 \quad\Longrightarrow\quad v = \frac{1}{1 + i}.
+\]
+$v$ è il \emph{valore attuale} (oggi) di $1$ euro disponibile fra un
+anno; se $i > 0$, si ha $0 < v < 1$.
+
+Analogamente, la somma $C$ che oggi equivale a $1000$ euro fra $n$ anni
+soddisfa $C(1+i)^n = 1000$, cioè
+\[
+  C = 1000\left(\frac{1}{1+i}\right)^n = 1000\, v^n .
+\]
+
+\begin{formula}[Valore attuale e fattore di sconto]
+\[
+  v = \frac{1}{1+i}, \qquad
+  \text{valore attuale di } X \text{ disponibile fra } n \text{ anni} = X\, v^n .
+\]
+$v^n$ è il \emph{fattore di sconto} a $n$ anni.
+\end{formula}
+
+\subsection{Tassi nominali convertibili \texorpdfstring{$m$}{m} volte l'anno}
+
+A volte gli interessi sono pagati su periodi più brevi di un anno (per
+esempio ogni sei mesi). Si indica con $m$ il numero di periodi in un
+anno ($m = 2$: interessi semestrali; $m = 12$: mensili).
+
+Si definisce il \emph{tasso annuo nominale convertibile $m$ volte},
+indicato con $i^{(m)}$: siamo ancora in capitalizzazione composta, ma
+gli interessi si aggiungono al capitale alla fine di ciascun periodo, e
+il tasso relativo al singolo periodo è
+\[
+  \frac{i^{(m)}}{m}.
+\]
+
+\begin{esempio}[$m = 2$, tasso nominale del 10\%]
+Il tasso per ciascun semestre è $i^{(2)}/2 = 5\%$. Un capitale unitario
+dopo sei mesi diventa $1 + 0{,}05$ e dopo un anno, cioè dopo due periodi,
+$(1 + 0{,}05)^2 = 1{,}1025$. Il rendimento effettivo annuo è quindi
+$10{,}25\%$, maggiore del tasso nominale.
+\end{esempio}
+
+In generale, con tasso nominale $i^{(m)}$:
+\begin{itemize}
+  \item dopo un periodo (cioè dopo $1/m$ di anno) $1$ euro è diventato
+        $1 + \dfrac{i^{(m)}}{m}$;
+  \item dopo un anno, cioè dopo $m$ periodi, $1$ euro è diventato
+        $\left(1 + \dfrac{i^{(m)}}{m}\right)^m$.
+\end{itemize}
+
+Il \emph{tasso annuo effettivo} equivalente $i$ è quello che dà lo
+stesso montante in un anno:
+\begin{formula}[Tasso effettivo equivalente a un tasso nominale]
+\[
+  1 + i = \left(1 + \frac{i^{(m)}}{m}\right)^{m}.
+\]
+\end{formula}
+
+Ne seguono i valori attuali:
+\begin{align*}
+  v &= \frac{1}{1+i} = \left(1 + \frac{i^{(m)}}{m}\right)^{-m}
+     && \text{valore attuale di 1 euro disponibile fra un anno,}\\
+  v^{1/m} &= \left(1 + \frac{i^{(m)}}{m}\right)^{-1}
+     && \text{valore attuale di 1 euro disponibile fra un periodo,}\\
+  v^{k/m} &= \left(1 + \frac{i^{(m)}}{m}\right)^{-k}
+     && \text{valore attuale di 1 euro disponibile fra } k \text{ periodi.}
+\end{align*}
+
+% =====================================================================
+\section{Capitalizzazione continua}
+% =====================================================================
+
+\subsection{Il limite per \texorpdfstring{$m \to +\infty$}{m -> infinito}}
+
+Per definire la capitalizzazione continua consideriamo un numero molto
+grande di periodi in un anno: gli interessi vengono corrisposti dopo
+intervalli di tempo molto piccoli, la cui ampiezza $1/m$ tende a zero.
+
+Supponiamo che, al crescere di $m$, il tasso nominale tenda a una
+costante:
+\[
+  i^{(m)} \longrightarrow \delta .
+\]
+La costante $\delta$ è la \emph{forza di interesse}, o \emph{tasso
+istantaneo}. Nel caso particolare $i^{(m)} = \delta$ per ogni $m$, con
+$m$ periodi all'anno il montante di $1$ euro dopo $t$ anni (cioè dopo
+$mt$ periodi) è
+\[
+  M_m(t) = \left(1 + \frac{\delta}{m}\right)^{mt}.
+\]
+Per ottenere la capitalizzazione continua calcoliamo il limite per
+$m \to +\infty$.
+
+\begin{proposizione}
+Per ogni $\delta \in \R$ e $t \ge 0$,
+\[
+  \lim_{m \to +\infty} \left(1 + \frac{\delta}{m}\right)^{mt} = e^{\delta t}.
+\]
+\end{proposizione}
+
+\begin{proof}
+Se $\delta = 0$ la successione vale costantemente $1 = e^0$. Sia
+$\delta \neq 0$ e poniamo $u = \delta/m$, che tende a $0$ per
+$m \to +\infty$ (per $m$ abbastanza grande $1 + u > 0$). Riscriviamo
+l'esponente $mt$ come $\dfrac{m}{\delta}\cdot \delta t =
+\dfrac{1}{u}\cdot\delta t$:
+\[
+  \left(1 + \frac{\delta}{m}\right)^{mt}
+  = \left[\left(1 + \frac{\delta}{m}\right)^{m/\delta}\right]^{\delta t}
+  = \left[(1 + u)^{1/u}\right]^{\delta t}.
+\]
+Usando il limite notevole $\lim_{u \to 0}(1 + u)^{1/u} = e$ e la
+continuità della funzione $x \mapsto x^{\delta t}$ per $x > 0$, il limite
+è $e^{\delta t}$.
+\end{proof}
+
+\begin{formula}[Capitalizzazione continua]
+Con tasso istantaneo (forza di interesse) $\delta$, il montante di $1$
+euro dopo $t$ anni è
+\[
+  M(t) = e^{\delta t}.
+\]
+\end{formula}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap1-capitalizzazione}
+  \caption{Montante di 1 euro al tasso nominale $\delta = 10\%$ con
+  capitalizzazione annuale, semestrale, mensile e continua. Al crescere
+  di $m$ la funzione a gradini si avvicina a $e^{\delta t}$.}
+  \label{fig:capitalizzazione}
+\end{figure}
+
+\subsection{Fattore di sconto esponenziale}
+
+Se il tasso è composto continuamente e vale $\delta$, allora $1000$ euro
+oggi equivalgono a $1000\,e^{\delta t}$ euro fra $t$ anni; viceversa, la
+promessa di ricevere $1000$ euro fra $t$ anni equivale ad avere oggi
+$1000\,e^{-\delta t}$ euro.
+
+\begin{formula}[Fattore di sconto in capitalizzazione continua]
+\[
+  \text{valore attuale di } X \text{ disponibile fra } t \text{ anni}
+  = X\, e^{-\delta t};
+  \qquad e^{-\delta t} \text{ è il fattore di sconto.}
+\]
+\end{formula}
+
+Nella letteratura anglosassone il tasso composto continuamente si indica
+con $r$ invece che con $\delta$, e così faremo d'ora in avanti: nel
+modello di Black--Scholes il tasso privo di rischio sarà $r$ e il
+fattore di sconto $e^{-rt}$.
+
+\begin{approfondimento}[legame fra tasso effettivo e tasso continuo]
+Un tasso annuo effettivo $i$ e un tasso continuo $\delta$ sono
+equivalenti se danno lo stesso montante in un anno: $1 + i =
+e^{\delta}$, cioè $\delta = \ln(1+i)$. Per esempio $i = 10\%$
+corrisponde a $\delta = \ln 1{,}1 \approx 9{,}53\%$: a parità di
+montante, il tasso continuo è leggermente più basso perché gli interessi
+maturano e fruttano a loro volta istante per istante.
+\end{approfondimento}
+
+\subsection{Tasso istantaneo variabile nel tempo}
+
+A volte si assume che il tasso istantaneo dipenda dal tempo, e lo si
+indica con $r(t)$. Ciò significa che sul breve intervallo di tempo
+$[t, t + \Delta t]$ gli interessi pagati sono, approssimativamente,
+$r(t)\,\Delta t$ per ogni euro depositato. Se al tempo $t$ abbiamo sul
+conto la somma $C(t)$, al tempo $t + \Delta t$ avremo
+\[
+  C(t + \Delta t) \approx C(t)\bigl(1 + r(t)\,\Delta t\bigr).
+\]
+La variazione del conto è quindi
+\[
+  \Delta C = C(t + \Delta t) - C(t) \approx C(t) + C(t)\,r(t)\,\Delta t - C(t)
+  = r(t)\,C(t)\,\Delta t,
+\]
+e dividendo per $\Delta t$:
+\[
+  \frac{\Delta C}{\Delta t} \approx r(t)\,C(t).
+\]
+Per $\Delta t \to 0$ il rapporto incrementale tende alla derivata
+$\dd C/\dd t$, e otteniamo l'equazione differenziale ordinaria
+\[
+  \frac{\dd C}{\dd t} = r(t)\,C(t),
+\]
+lineare e del primo ordine, che descrive l'evoluzione del conto. Da sola
+non basta a determinare quanto c'è sul conto: serve sapere quanto vi è
+stato versato all'apertura. Se al tempo $t = 0$ versiamo $C_0$, abbiamo
+il \emph{problema di Cauchy}
+
+\begin{formula}[Conto bancario con tasso variabile]
+\[
+  \begin{cases}
+    \dfrac{\dd C}{\dd t} = r(t)\,C(t), \\[2mm]
+    C(0) = C_0,
+  \end{cases}
+  \qquad\Longrightarrow\qquad
+  C(t) = C_0 \exp\!\left(\int_0^t r(s)\,\dd s\right).
+\]
+Se $r$ è costante: $C(t) = C_0\, e^{rt}$.
+\end{formula}
+
+\begin{approfondimento}[derivazione della soluzione]
+Le slide citano la soluzione come ``formula nota''. Ecco i passaggi.
+Con $C_0 > 0$ cerchiamo una soluzione positiva (la verifica finale
+mostrerà che esiste ed è proprio questa), quindi possiamo dividere per
+$C$:
+\[
+  \frac{C'(t)}{C(t)} = r(t)
+  \quad\Longleftrightarrow\quad
+  \frac{\dd}{\dd t}\ln C(t) = r(t).
+\]
+Integrando fra $0$ e $t$:
+\[
+  \ln C(t) - \ln C_0 = \int_0^t r(s)\,\dd s
+  \quad\Longrightarrow\quad
+  C(t) = C_0 \exp\!\left(\int_0^t r(s)\,\dd s\right).
+\]
+Verifica: derivando con la regola della catena e il teorema
+fondamentale del calcolo,
+$C'(t) = C_0 \exp\bigl(\int_0^t r\bigr)\, r(t) = r(t)\,C(t)$, e
+$C(0) = C_0 e^0 = C_0$.
+\end{approfondimento}
+
+\begin{esempio}[tasso lineare nel tempo]
+Con $C_0 = 1000$ euro e $r(t) = 0{,}05 + 0{,}2\,t$:
+\[
+  \int_0^t (0{,}05 + 0{,}2\,s)\,\dd s = 0{,}05\,t + 0{,}1\,t^2,
+  \qquad
+  C(t) = 1000\, e^{0{,}05\,t + 0{,}1\,t^2}.
+\]
+\end{esempio}
+
+% =====================================================================
+\section{Approssimazione numerica di equazioni differenziali ordinarie}
+% =====================================================================
+
+\subsection{Il problema}
+
+Consideriamo un generico problema di Cauchy del primo ordine, anche non
+lineare:
+\[
+  \begin{cases}
+    \dfrac{\dd x}{\dd t} = f(t, x), \\[2mm]
+    x(0) = x_0,
+  \end{cases}
+\]
+e supponiamo che abbia un'unica soluzione per $t \in [0, +\infty)$.
+Molto spesso questa soluzione non si può scrivere in \emph{forma
+chiusa}, cioè con una formula esplicita che coinvolga un numero finito
+di funzioni elementari.
+
+\begin{esempio}[un problema senza soluzione in forma chiusa]
+\[
+  \begin{cases}
+    \dfrac{\dd x}{\dd t} = t + \sin(x + t), \\[2mm]
+    x(0) = 5.
+  \end{cases}
+\]
+Non disponiamo di una formula esplicita della soluzione. Non basta
+scrivere ``una'' formula, per esempio
+$x(t) = e^{t + \ln(t^2+1)} + \cos(t^2+1)$: una soluzione deve soddisfare
+sia l'equazione differenziale sia la condizione iniziale, e questa non
+lo fa.
+\end{esempio}
+
+Possiamo però cercare un'\emph{approssimazione numerica}: un insieme di
+valori numerici ``molto vicini'' alla vera soluzione, che non
+conosciamo.
+
+\subsection{Discretizzazione del tempo}
+
+Per prima cosa discretizziamo il tempo con livelli equispaziati
+\[
+  t_0 = 0,\quad t_1 = \Delta t,\quad t_2 = 2\Delta t,\quad
+  t_3 = 3\Delta t,\ \dots,\quad t_i = i\,\Delta t,
+\]
+dove $\Delta t$ (il \emph{passo temporale}) è la distanza fra due tempi
+consecutivi. Si potrebbero scegliere anche tempi non equispaziati, ma
+per semplicità li prendiamo a distanza costante. Non esiste una regola
+generale per scegliere $\Delta t$; daremo più avanti alcune indicazioni.
+
+Indichiamo con $x_i = x(t_i)$ i valori esatti della soluzione. Solo
+$x_0$ è noto (è la condizione iniziale); $x_1, x_2, \dots$ sono incogniti
+e non riusciremo a calcolarli esattamente. Calcoleremo invece valori
+approssimati $y_i \approx x_i$, ponendo $y_0 = x_0$ e cercando
+$y_1, y_2, \dots$ il più possibile vicini a $x_1, x_2, \dots$
+
+\subsection{Approssimazione della derivata con le differenze finite}
+
+Scriviamo l'equazione differenziale nel tempo $t_0$:
+\[
+  \left.\frac{\dd x}{\dd t}\right|_{t_0} = f\bigl(t_0, x(t_0)\bigr).
+\]
+Per definizione di derivata,
+\[
+  \left.\frac{\dd x}{\dd t}\right|_{t_0}
+  = \lim_{\Delta t \to 0} \frac{x(t_0 + \Delta t) - x(t_0)}{\Delta t},
+\]
+cioè la derivata è il limite del rapporto di due incrementi. Per un
+passo $\Delta t > 0$ piccolo ma \emph{finito} approssimiamo la derivata
+con il rapporto incrementale (\emph{approssimazione alle differenze
+finite}):
+
+\begin{formula}[Differenza finita in avanti]
+\[
+  \left.\frac{\dd x}{\dd t}\right|_{t_0} \approx
+  \frac{x(t_0 + \Delta t) - x(t_0)}{\Delta t}.
+\]
+Se $x$ è due volte derivabile con derivata seconda limitata, l'errore è
+dell'ordine di $\Delta t$: più piccolo è $\Delta t$, più
+l'approssimazione è accurata.
+\end{formula}
+
+\begin{approfondimento}[perché l'errore è dell'ordine di $\Delta t$]
+Per la formula di Taylor con resto di Lagrange esiste $\xi \in
+(t_0, t_0 + \Delta t)$ tale che
+\[
+  x(t_0 + \Delta t) = x(t_0) + x'(t_0)\,\Delta t + \tfrac12 x''(\xi)\,\Delta t^2 .
+\]
+Quindi
+\[
+  \frac{x(t_0 + \Delta t) - x(t_0)}{\Delta t} - x'(t_0) = \tfrac12 x''(\xi)\,\Delta t,
+\]
+e se $|x''| \le M$ l'errore è al più $\tfrac{M}{2}\Delta t$.
+\end{approfondimento}
+
+\subsection{Metodo di Eulero esplicito}
+
+Combinando l'equazione in $t_0$ con l'approssimazione della derivata, e
+ricordando che $x(t_0) = x_0$ e $x(t_0 + \Delta t) = x(t_1) = x_1$:
+\[
+  \frac{x_1 - x_0}{\Delta t} \approx f(t_0, x_0).
+\]
+Imponiamo che i valori approssimati $y_0$ e $y_1$ soddisfino
+\emph{esattamente} questa relazione:
+\[
+  \frac{y_1 - y_0}{\Delta t} = f(t_0, y_0)
+  \quad\Longrightarrow\quad
+  y_1 = y_0 + \Delta t\, f(t_0, y_0).
+\]
+Una volta noto $y_0$, $y_1$ si calcola con una formula esplicita.
+Iterando la procedura si ottengono $y_2 = y_1 + \Delta t\, f(t_1, y_1)$,
+$y_3 = y_2 + \Delta t\, f(t_2, y_2)$, e così via:
+
+\begin{formula}[Metodo di Eulero esplicito]
+\[
+  y_0 = x_0, \qquad
+  y_i = y_{i-1} + \Delta t\, f(t_{i-1}, y_{i-1}), \quad i = 1, 2, \dots
+\]
+\end{formula}
+
+\begin{esempio}[Eulero esplicito per $x' = t + \sin(x+t)$, $x(0) = 5$]
+Qui $f(t, x) = t + \sin(x + t)$, quindi $f(t_0, y_0) = f(0, 5) =
+0 + \sin(5 + 0) = \sin 5$. Il primo passo dà
+\[
+  y_1 = 5 + \Delta t\, \sin 5 .
+\]
+\end{esempio}
+
+\subsection{Metodo di Eulero implicito}
+
+Se invece la funzione $f$ viene valutata al tempo $t_1$ anziché al
+tempo $t_0$, si ottiene il \emph{metodo di Eulero implicito}:
+
+\begin{formula}[Metodo di Eulero implicito]
+\[
+  y_0 = x_0, \qquad
+  y_i = y_{i-1} + \Delta t\, f(t_i, y_i), \quad i = 1, 2, \dots
+\]
+\end{formula}
+
+\begin{esempio}[Eulero implicito per $x' = t + \sin(x+t)$, $x(0) = 5$]
+Con $t_1 = \Delta t$ e $y_0 = 5$:
+\[
+  y_1 = 5 + \Delta t\,\bigl(\Delta t + \sin(y_1 + \Delta t)\bigr)
+      = 5 + (\Delta t)^2 + \Delta t \sin(y_1 + \Delta t).
+\]
+Questa \emph{non} è una formula esplicita per $y_1$: è un'equazione
+nell'incognita $y_1$ che non si risolve in forma chiusa. Va risolta
+numericamente, per esempio con il metodo di bisezione
+(\cref{sec:bisezione}). Lo stesso accade a ogni passo: lo schema
+implicito richiede di risolvere un'equazione algebrica a ogni passo
+temporale.
+\end{esempio}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap1-eulero}
+  \caption{Problema $x' = t + \sin(x+t)$, $x(0) = 5$: soluzione di
+  riferimento (calcolata con un metodo molto accurato e passo
+  piccolissimo) e approssimazioni di Eulero esplicito e implicito con
+  $\Delta t = 0{,}25$.}
+  \label{fig:eulero}
+\end{figure}
+
+\subsection{Convergenza e ordine dei metodi}
+
+La qualità dell'approssimazione dipende da $\Delta t$: l'errore nasce
+dall'aver sostituito alla derivata (un rapporto fra incrementi
+infinitesimi, $\dd t$) un rapporto fra incrementi finiti ($\Delta t$).
+Ci aspettiamo che l'approssimazione migliori al tendere di $\Delta t$
+a zero.
+
+Indichiamo con $e_i = y_i - x(t_i)$ l'errore al tempo $t_i$; chiaramente
+$e_0 = 0$ perché $y_0 = x_0$.
+
+\begin{definizione}
+Su un intervallo fissato $[0, T]$, con $N\Delta t = T$, il metodo è
+\emph{convergente} se
+\[
+  \max_{0 \le i \le N} |y_i - x(t_i)| \longrightarrow 0
+  \quad \text{per } \Delta t \to 0 .
+\]
+È importante considerare tutti i punti della griglia dell'intervallo
+fissato, non uno solo.
+\end{definizione}
+
+Analizzare la convergenza di un metodo numerico è in generale
+difficile. Per i metodi di Eulero vale il seguente risultato.
+
+\begin{teorema}[convergenza dei metodi di Eulero]
+Sotto opportune ipotesi di regolarità di $f$ e di buona posizione del
+problema di Cauchy, i metodi di Eulero esplicito e implicito sono
+convergenti di \emph{ordine uno}: per ogni orizzonte $T$ esiste una
+costante $K_T > 0$, indipendente da $\Delta t$ (ma dipendente dal
+problema e da $T$), tale che, per $\Delta t$ abbastanza piccolo,
+\[
+  \max_{0 \le i \le N} |e_i| \le K_T\, \Delta t, \qquad N\Delta t = T.
+\]
+Per Eulero implicito si assume anche che l'equazione di ogni passo sia
+risolta in modo accurato.
+\end{teorema}
+
+In pratica: dimezzando il passo, l'errore si dimezza circa.
+
+\begin{approfondimento}[verifica numerica dell'ordine uno]
+La tabella riporta l'errore al tempo $T = 3$ per il problema
+$x' = t + \sin(x+t)$, $x(0) = 5$. Ogni volta che $\Delta t$ si dimezza,
+l'errore si dimezza: il rapporto fra errori successivi tende a $2$,
+come previsto da un metodo di ordine uno.
+\begin{center}
+\small
+\input{figure/tab-eulero-errore}
+\end{center}
+\end{approfondimento}
+
+\subsection{Stabilità}
+
+Perché usare lo schema implicito, se quello esplicito non richiede di
+risolvere alcuna equazione? Perché, per alcuni problemi, lo schema
+esplicito richiede un passo $\Delta t$ sufficientemente piccolo per
+essere \emph{stabile}: se il passo è troppo grande gli errori si
+amplificano e la soluzione numerica oscilla o cresce artificialmente
+(si ottengono valori enormi come $10^8$, $10^{12}$, \dots).
+
+\subsubsection{Il problema modello}
+
+Consideriamo il problema
+\[
+  \begin{cases}
+    \dfrac{\dd x}{\dd t} = -a x, \\[2mm]
+    x(0) = 1,
+  \end{cases}
+  \qquad a > 0,
+\]
+la cui unica soluzione è $x(t) = e^{-at}$ (si verifica derivando:
+$x' = -a e^{-at} = -a x$, e $x(0) = 1$). In particolare
+$\lim_{t\to+\infty} x(t) = 0$: vogliamo che anche la soluzione numerica
+tenda a zero.
+
+\subsubsection{Eulero esplicito}
+
+Qui $f(t, x) = -ax$, quindi
+\[
+  y_i = y_{i-1} + \Delta t\,(-a\, y_{i-1}) = (1 - a\Delta t)\, y_{i-1},
+\]
+e partendo da $y_0 = 1$: $y_1 = 1 - a\Delta t$,
+$y_2 = (1 - a\Delta t)^2$, \dots, cioè
+\[
+  y_i = (1 - a\Delta t)^i .
+\]
+Se $|1 - a\Delta t| > 1$ i valori crescono in modulo e ``esplodono''
+(per esempio, se $1 - a\Delta t = -3$, allora $y_{20} = (-3)^{20}
+\approx 3{,}5 \cdot 10^{9}$); se $|1 - a\Delta t| = 1$ non tendono a
+zero. Perché $y_i \to 0$ per $i \to \infty$, come la soluzione esatta,
+occorre
+\[
+  |1 - a\Delta t| < 1
+  \iff -1 < 1 - a\Delta t < 1
+  \iff
+  \begin{cases}
+    a\Delta t > 0 & \text{(sempre vera, dato che } a > 0\text{)},\\
+    a\Delta t < 2 .
+  \end{cases}
+\]
+
+\begin{formula}[Stabilità di Eulero esplicito sul problema modello]
+\[
+  0 < \Delta t < \frac{2}{a}.
+\]
+Lo schema esplicito è \emph{condizionatamente stabile}: fornisce una
+soluzione che decade a zero solo se il passo è abbastanza piccolo. Al
+valore limite $\Delta t = 2/a$ si ha $y_i = (-1)^i$: la soluzione
+numerica resta limitata ma non decade.
+\end{formula}
+
+\begin{correzione}
+Una delle slide scrive la condizione come $\Delta t \le 2/a$ (con
+l'uguale); per avere $y_i \to 0$ la disuguaglianza deve essere stretta,
+come mostrato sopra.
+\end{correzione}
+
+\subsubsection{Eulero implicito}
+
+Con lo schema implicito $y_i = y_{i-1} + \Delta t\,(-a\, y_i)$, cioè
+$(1 + a\Delta t)\, y_i = y_{i-1}$, da cui
+\[
+  y_i = \frac{1}{(1 + a\Delta t)^i},
+\]
+che tende a zero per \emph{ogni} $\Delta t > 0$, perché
+$1 + a\Delta t > 1$. Per il problema modello lo schema implicito è
+\emph{incondizionatamente stabile}: si può usare con qualsiasi passo.
+Per questo, pur dovendo risolvere un'equazione a ogni passo, è spesso
+preferito.
+
+\begin{osservazione}
+Ciò non implica che, per qualunque equazione differenziale, qualsiasi
+passo sia \emph{accurato} (la stabilità impedisce l'esplosione, non
+garantisce un errore piccolo), né che l'equazione implicita di ogni
+passo ammetta sempre una soluzione unica.
+\end{osservazione}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{cap1-stabilita}
+  \caption{Problema modello $x' = -10x$, $x(0) = 1$ (in grigio la
+  soluzione esatta). Eulero esplicito: con $a\Delta t = 0{,}5$ decade
+  regolarmente; con $a\Delta t = 1{,}8 < 2$ oscilla ma decade; con
+  $a\Delta t = 2{,}2 > 2$ oscilla con ampiezza crescente (instabile).
+  Eulero implicito con lo stesso passo $0{,}22$ resta stabile.}
+  \label{fig:stabilita}
+\end{figure}
+
+\subsection{Implementazione e scelta del passo}
+
+Entrambi i metodi si implementano su un calcolatore calcolando
+ricorsivamente $y_1, y_2, y_3, \dots$ Per ridurre l'errore di
+discretizzazione si sceglie in genere un passo piccolo, ma non è
+corretto scegliere il passo più piccolo possibile senza altre
+considerazioni.
+
+\begin{esempio}[costo computazionale]
+Se ci interessa la soluzione al tempo $t = 10$: con $\Delta t = 1$
+bastano $10$ passi ($t_0 = 0, t_1 = 1, \dots, t_{10} = 10$); con
+$\Delta t = 0{,}01$ servono $1000$ passi.
+\end{esempio}
+
+Un passo troppo piccolo comporta molti calcoli e tempi lunghi. La scelta
+di $\Delta t$ è un compromesso fra accuratezza, stabilità, costo
+computazionale ed eventuali errori di arrotondamento: non vogliamo
+errori elevati, ma nemmeno attendere giorni per ottenere i risultati.
+
+% =====================================================================
+\Needspace{12\baselineskip}
+\section{Investimento, vendita allo scoperto e arbitraggio}
+% =====================================================================
+
+\subsection{Portafoglio con un numero costante di azioni}
+
+Supponiamo di acquistare $N$ azioni di un'attività il cui prezzo è
+$S(t)$, e di mantenere $N$ costante (non compriamo né vendiamo altre
+azioni). Il valore del nostro portafoglio è
+\[
+  \pi(t) = N\, S(t).
+\]
+Fra due istanti $t_1 < t_2$ la variazione del prezzo è
+$\Delta S = S(t_2) - S(t_1)$ e, poiché $N$ è costante, la variazione del
+portafoglio è
+\[
+  \Delta\pi = \pi(t_2) - \pi(t_1) = N S(t_2) - N S(t_1)
+  = N\bigl(S(t_2) - S(t_1)\bigr) = N\,\Delta S .
+\]
+Consideriamo ora due istanti molto vicini, $t$ e $t + \dd t$, con $\dd t$
+infinitesimo. Anche la variazione del prezzo è infinitesima, e in
+notazione differenziale
+\[
+  \dd\pi(t) = N\, \dd S(t).
+\]
+La scrittura $\dd S(t)$ indica il differenziale, non l'uguaglianza
+letterale $S(t + \dd t) - S(t)$ per un $\dd t$ finito.
+
+\subsection{Vendita allo scoperto}
+
+La \emph{vendita allo scoperto} (\emph{short selling}) è, in pratica,
+una scommessa sul fatto che un'attività finanziaria diminuirà di valore.
+Consiste nel vendere un'attività che non si possiede: il venditore allo
+scoperto (\emph{short seller}) la prende in prestito da una banca e, a
+una data futura stabilita, deve riacquistarla sul mercato e restituirla.
+
+È un'operazione ``inversa'' rispetto all'investimento standard:
+\begin{itemize}
+  \item investendo, compriamo oggi e vendiamo in futuro, credendo che il
+        prezzo salirà;
+  \item vendendo allo scoperto, vendiamo oggi e compriamo in futuro,
+        credendo che il prezzo scenderà.
+\end{itemize}
+
+\begin{esempio}[il prezzo scende]
+Il titolo XYZ quota $10$ euro. All'apertura vendo allo scoperto $20$
+azioni; la banca me le presta senza commissioni e concordiamo la
+restituzione alla chiusura. Se alla chiusura XYZ quota $7$ euro:
+incasso $20 \times 10 = 200$ euro al mattino, spendo $20 \times 7 = 140$
+euro la sera per ricomprare le azioni, e guadagno $200 - 140 = 60$ euro.
+La variazione del prezzo è $7 - 10 = -3$ euro e il guadagno è
+$-20 \times (-3) = 60$ euro.
+\end{esempio}
+
+\begin{esempio}[il prezzo sale]
+Stessa situazione, ma alla chiusura XYZ quota $14$ euro: incasso $200$
+euro, spendo $20 \times 14 = 280$ euro, e ``guadagno''
+$200 - 280 = -80$ euro, cioè perdo $80$ euro. La variazione del prezzo
+è $14 - 10 = 4$ e il guadagno è $-20 \times 4 = -80$ euro.
+\end{esempio}
+
+In generale, vendendo allo scoperto $N > 0$ azioni e mantenendo costante
+la posizione corta, il valore della posizione è
+\[
+  \pi(t) = -N\, S(t),
+\]
+e su un intervallo finito $\Delta\pi = -N\bigl(S(t + \Delta t) -
+S(t)\bigr) = -N\,\Delta S$; in notazione differenziale
+\[
+  \dd\pi(t) = -N\, \dd S(t).
+\]
+Questo è il guadagno (o la perdita) dovuto alla variazione del prezzo,
+al netto di interessi, dividendi, costi di prestito titoli e
+commissioni.
+
+\subsection{Arbitraggio}
+
+Supponiamo che sul mercato sia possibile investire e finanziarsi al
+tasso privo di rischio $r(t)$ (in capitalizzazione continua).
+
+\begin{definizione}[arbitraggio]
+Un \emph{arbitraggio} è una strategia autofinanziante con costo iniziale
+nullo e valore finale $V(T)$ tale che
+\[
+  V(T) \ge 0 \ \text{quasi certamente}, \qquad \Prob\bigl(V(T) > 0\bigr) > 0 .
+\]
+\end{definizione}
+
+Per ``strategia'' si intende qualunque operazione finanziaria possibile:
+comprare, vendere, vendere allo scoperto, prendere o concedere prestiti,
+acquistare opzioni ed esercitarle, ecc. Non occorre che il guadagno sia
+strettamente positivo in ogni scenario: basta che non sia mai negativo e
+che sia positivo con probabilità non nulla.
+
+Equivalentemente, una strategia che \emph{domina} un investimento privo
+di rischio di pari costo (senza possibilità di perdite rispetto ad esso
+e con probabilità positiva di un guadagno in più) genera un arbitraggio,
+finanziando opportunamente la differenza. In forma infinitesimale: se al
+tempo $t$ investiamo la somma $C$ al tasso privo di rischio, al tempo
+$t + \dd t$ avremo con certezza $C + C\,r(t)\,\dd t$, cioè un guadagno
+$C\,r(t)\,\dd t$. Nella versione semplificata usata dalle slide, un
+arbitraggio è un'operazione che, investendo $C$ al tempo $t$, al tempo
+$t + \dd t$ dà con certezza (cioè con probabilità uno) un guadagno
+maggiore di $C\,r(t)\,\dd t$. È un caso particolare della definizione
+precedente, che richiede meno: un guadagno mai inferiore a
+$C\,r(t)\,\dd t$ e superiore con probabilità positiva.
+
+\subsection{Assenza di arbitraggio}
+
+D'ora in poi supporremo che sul mercato \emph{non} esistano opportunità
+di arbitraggio. Si possono comunque ottenere rendimenti maggiori di
+quello privo di rischio, ma non mediante una strategia a costo iniziale
+nullo che garantisca un risultato non negativo in tutti gli scenari e
+positivo con probabilità non nulla. Un'attività rischiosa può offrire un
+rendimento maggiore proprio perché il suo valore finale non è garantito:
+si può guadagnare più del tasso privo di rischio solo accettando un
+rischio. (A Londra dicono: \emph{no free lunch}.)
+
+L'assenza di arbitraggio è il principio alla base delle relazioni di
+prezzo fra attività che generano gli stessi flussi di cassa.
+
+\subsection{Rendimenti certi e tasso privo di rischio}
+
+Assumiamo assenza di arbitraggio, possibilità di acquistare, vendere e
+vendere allo scoperto, e di prendere o concedere prestiti al tasso
+privo di rischio, senza frizioni di mercato.
+
+\begin{proposizione}
+Due portafogli con identico valore finale certo devono avere lo stesso
+prezzo iniziale. In particolare, un'attività senza flussi intermedi, con
+prezzo positivo $S(t)$ e valore futuro \emph{certo}, deve crescere allo
+stesso tasso dell'investimento privo di rischio.
+\end{proposizione}
+
+\begin{proof}[Idea della dimostrazione]
+Sia $S(T)$ certo, con $T > t$. L'investimento bancario di $S(t)$ vale a
+scadenza $S(t)\exp\bigl(\int_t^T r(u)\,\dd u\bigr)$.
+
+\emph{Caso 1:} $S(T) < S(t)\exp\bigl(\int_t^T r(u)\,\dd u\bigr)$.
+Al tempo $t$ vendiamo allo scoperto un'unità dell'attività e depositiamo
+in banca il ricavato $S(t)$: il costo iniziale netto è nullo. Al tempo
+$T$ ritiriamo dalla banca $S(t)\exp\bigl(\int_t^T r\bigr)$, riacquistiamo
+l'attività a $S(T)$ e la restituiamo. Il profitto
+\[
+  S(t)\exp\Bigl(\int_t^T r(u)\,\dd u\Bigr) - S(T) > 0
+\]
+è certo: è un arbitraggio, in contraddizione con l'ipotesi.
+
+\emph{Caso 2:} $S(T) > S(t)\exp\bigl(\int_t^T r(u)\,\dd u\bigr)$.
+Strategia inversa: prendiamo in prestito $S(t)$ e compriamo l'attività;
+in $T$ la vendiamo a $S(T)$ e restituiamo il prestito, con profitto
+certo positivo. Di nuovo un arbitraggio.
+
+Resta solo l'uguaglianza.
+\end{proof}
+
+La stessa conclusione vale per un portafoglio: se è autofinanziante, con
+valore positivo e crescita certa, privo di flussi intermedi, deve
+evolvere come l'investimento privo di rischio. In forma infinitesimale,
+$\pi(t + \dd t) = \pi(t)\bigl(1 + r(t)\,\dd t\bigr)$, cioè
+$\pi(t + \dd t) - \pi(t) = r(t)\,\pi(t)\,\dd t$:
+
+\begin{formula}[Portafoglio privo di rischio]
+In assenza di arbitraggio, un portafoglio privo di rischio rende
+esattamente il tasso privo di rischio:
+\[
+  \dd\pi(t) = r(t)\,\pi(t)\,\dd t
+  \quad\Longrightarrow\quad
+  \pi(T) = \pi(t)\exp\Bigl(\int_t^T r(u)\,\dd u\Bigr);
+\]
+con tasso costante, $\pi(T) = \pi(t)\, e^{r(T - t)}$.
+\end{formula}
+
+Questa relazione sarà la chiave per ricavare l'equazione di
+Black--Scholes (\cref{sec:pde-bs}).
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+Domande per l'autoverifica, scritte per questa dispensa (non sono tratte
+da prove d'esame). Le soluzioni sono nell'\cref{app:soluzioni}.
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Un capitale di $2000$ euro è investito al tasso composto annuo del
+      $4\%$ per $3$ anni. Qual è il montante?
+\item Un tasso nominale del $6\%$ è convertibile trimestralmente. Qual è
+      il tasso annuo effettivo equivalente?
+\item Con un tasso composto continuamente $r = 3\%$, quanto vale oggi la
+      promessa di ricevere $5000$ euro fra $2$ anni?
+\item Si applica Eulero esplicito a $x' = -50x$, $x(0) = 1$. Quale
+      condizione deve soddisfare $\Delta t$ perché $y_i \to 0$? Che cosa
+      succede con $\Delta t = 0{,}05$? E con Eulero implicito?
+\item Un metodo è convergente di ordine uno. Se si dimezza il passo, che
+      cosa succede (circa) all'errore e al numero di passi?
+\item Si vendono allo scoperto $50$ azioni a $30$ euro e le si ricompra a
+      $33$ euro. Qual è il guadagno? Scrivere la variazione del
+      portafoglio in forma differenziale.
+\end{enumerate}

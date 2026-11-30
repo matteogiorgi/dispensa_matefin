@@ -1,0 +1,1751 @@
+\chapter{Derivati e modello di Black--Scholes}
+\label{cap:black-scholes}
+
+In questo capitolo:
+\begin{itemize}
+  \item introduciamo i derivati (future e opzioni);
+  \item introduciamo il modello di Black--Scholes per la valutazione
+        delle opzioni;
+  \item ricaviamo l'equazione alle derivate parziali di Black--Scholes e
+        presentiamo la formula di prezzo per le call e put vanilla;
+  \item introduciamo la misura martingala equivalente, attraverso il più
+        semplice modello binomiale, e il metodo del valore atteso
+        scontato;
+  \item (approfondimento) estendiamo il modello binomiale a più periodi
+        e mostriamo che converge al modello di Black--Scholes;
+  \item descriviamo il metodo Monte Carlo per i derivati europei e
+        (approfondimento) la riduzione della varianza;
+  \item estendiamo il modello al caso di dividendi continui;
+  \item (approfondimento) introduciamo le greche e la copertura delta.
+\end{itemize}
+
+% =====================================================================
+\section{I derivati}
+% =====================================================================
+
+Un \emph{derivato} è un contratto il cui valore dipende da un titolo
+\emph{sottostante} o da un insieme di attività: un'obbligazione, un
+tasso d'interesse, un indice di mercato, un'azione, una materia prima
+(petrolio, oro, grano, mais, gas, \dots). I derivati si usano sia per
+coprire il rischio (proteggersi dal rischio legato al sottostante) sia a
+fini speculativi. Il modello di Black--Scholes è un modello per la
+valutazione dei derivati, in particolare delle opzioni.
+
+% =====================================================================
+\section{I contratti future}
+% =====================================================================
+
+\subsection{Definizione}
+
+\begin{definizione}[future]
+Un \emph{future} è un contratto per acquistare o vendere un determinato
+bene a un prezzo fissato $F$ (\emph{prezzo future}) e a una data
+prefissata $T$ (\emph{scadenza} o data di consegna).
+\end{definizione}
+
+Indichiamo con $S(t)$ il prezzo corrente del sottostante. Per esempio,
+un future sul petrolio può consistere nell'acquisto o nella vendita di
+$1000$ barili fra tre mesi: $S(t)$ è il prezzo del petrolio al tempo $t$
+e $T = 3$ mesi $= 0{,}25$ anni.
+
+\subsection{Il prezzo future di non arbitraggio}
+
+Per entrare in un contratto future non si paga alcun premio. Assumendo
+che il sottostante non paghi dividendi e che non vi siano costi di
+detenzione, il prezzo future di non arbitraggio si determina con la
+regola: \emph{il valore attuale del prezzo future deve essere uguale al
+prezzo corrente del sottostante.} Con un tasso privo di rischio $r$
+costante, composto continuamente:
+
+\begin{formula}[Prezzo future]
+\[
+  F\, e^{-r(T - t)} = S(t)
+  \qquad\Longleftrightarrow\qquad
+  F = S(t)\, e^{r(T - t)} .
+\]
+\end{formula}
+
+\begin{approfondimento}[perché: l'argomento \emph{cash and carry}]
+Supponiamo $F > S(t)e^{r(T-t)}$. Al tempo $t$ prendiamo in prestito
+$S(t)$, compriamo il sottostante ed entriamo (gratis) in un future di
+vendita. In $T$ consegniamo il sottostante incassando $F$ e restituiamo
+il prestito, $S(t)e^{r(T-t)}$: il profitto $F - S(t)e^{r(T-t)} > 0$ è
+certo, a costo iniziale nullo, cioè un arbitraggio. Se invece
+$F < S(t)e^{r(T-t)}$, si fa l'inverso: vendita allo scoperto del
+sottostante, deposito del ricavato e future di acquisto. Resta solo
+l'uguaglianza.
+\end{approfondimento}
+
+\subsection{Payoff}
+
+Il \emph{payoff} di un future è ciò che si guadagna (o si paga) alla
+scadenza $T$, di solito riferito a una sola unità del sottostante:
+\[
+  \text{future di vendita: } \Payoff = F - S(T), \qquad
+  \text{future di acquisto: } \Payoff = S(T) - F .
+\]
+Visto come funzione di $S(T)$, il payoff è una retta con pendenza $-1$
+per il future di vendita e $+1$ per quello di acquisto (figura
+seguente).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\linewidth]{cap3-future}
+  \caption{Payoff dei future di vendita e di acquisto con i dati
+  dell'esempio che segue ($F = 2{,}0302$). Le due rette si incontrano in $S(T) = F$, dove il
+  payoff è nullo.}
+  \label{fig:future}
+\end{figure}
+
+\begin{esempio}[future di vendita]
+Sottoscriviamo un future per vendere $1000$ azioni del titolo XYZ fra
+sei mesi. Oggi XYZ vale $2$ USD e $r = 0{,}03$. Fra sei mesi il prezzo
+scende a $1{,}5$ USD e compriamo le azioni solo in quel momento. Il
+prezzo future è
+\[
+  F = S(t)e^{r(T-t)} = 2\,e^{0{,}03\cdot 0{,}5} = 2\,e^{0{,}015} \approx 2{,}0302 .
+\]
+In $T$ compriamo il titolo a $S(T) = 1{,}5$ e lo vendiamo a
+$F = 2{,}0302$: il payoff per azione è
+$F - S(T) = 2{,}0302 - 1{,}5 = 0{,}5302$ USD, e il guadagno totale è
+$1000 \times 0{,}5302 = 530{,}2$ USD.
+\end{esempio}
+
+\begin{correzione}[esempio del future]
+Le slide riportano un guadagno di $0{,}532$ USD per azione e $532$ USD in
+totale (e in un grafico $F = 2{,}032$): è un errore di trascrizione. Con
+$F = 2{,}0302$ si ha $2{,}0302 - 1{,}5 = 0{,}5302$ USD per azione e
+$530{,}2$ USD in totale.
+\end{correzione}
+
+% =====================================================================
+\section{Le opzioni}
+% =====================================================================
+
+\subsection{Definizione e tipi di esercizio}
+
+\begin{definizione}[opzione]
+Un'opzione con scadenza $T$ e prezzo di esercizio (\emph{strike}) $E$ è
+un contratto che conferisce il \emph{diritto, ma non l'obbligo}, di
+acquistare o vendere un'attività (o un paniere di attività), detta
+sottostante, al prezzo fissato $E$.
+\begin{itemize}
+  \item Un'opzione di acquisto si chiama \emph{call}; un'opzione di
+        vendita si chiama \emph{put}.
+  \item Lo strike si indica anche con $K$: le notazioni $E$ e $K$ sono
+        equivalenti.
+\end{itemize}
+\end{definizione}
+
+L'opzione si può esercitare:
+\begin{itemize}
+  \item solo alla data $T$: opzione \emph{europea};
+  \item in qualsiasi data fino a $T$ compreso: opzione \emph{americana};
+  \item in un insieme discreto di date $t_1, t_2, t_3, \dots, T$:
+        opzione \emph{bermuda} (per esempio, esercitabile all'inizio di
+        ogni mese fino alla fine dell'anno). È una via di mezzo fra
+        europea e americana.
+\end{itemize}
+
+Per entrare in un contratto di opzione si paga un \emph{premio}, il
+prezzo dell'opzione. Il nostro obiettivo sarà determinarne il prezzo
+``equo'', cioè di non arbitraggio: data un'opzione con scadenza $T$ e
+strike $E$, \emph{quanto vale in un istante $t < T$?} Il modello di
+Black--Scholes risponde proprio a questa domanda. Ci concentreremo
+soprattutto sulle opzioni europee.
+
+\subsection{Opzioni esotiche}
+
+Un contratto di opzione può essere più ``ricco'', o più esotico.
+
+\paragraph{Opzioni binarie.} Una \emph{binary call} europea paga alla
+scadenza $1$ euro se il prezzo del sottostante supera lo strike, $0$
+altrimenti; una \emph{binary put} paga $1$ euro se il prezzo è inferiore
+allo strike, $0$ altrimenti.
+
+\paragraph{Opzioni barriera.} Una \emph{barrier option} si attiva o si
+estingue se, in un istante $t \le T$, il prezzo del sottostante
+raggiunge una barriera predefinita (basta che la raggiunga almeno una
+volta).
+\begin{itemize}
+  \item È di tipo \emph{out} se si estingue quando la barriera viene
+        raggiunta; di tipo \emph{in} se si attiva.
+  \item La barriera può essere superiore o inferiore:
+  \begin{itemize}
+    \item \emph{up-and-out}: si estingue se il prezzo sale sopra la
+          barriera;
+    \item \emph{down-and-out}: si estingue se il prezzo scende sotto la
+          barriera;
+    \item \emph{up-and-in}: si attiva se il prezzo sale sopra la
+          barriera;
+    \item \emph{down-and-in}: si attiva se il prezzo scende sotto la
+          barriera.
+  \end{itemize}
+  \item Esistono anche opzioni a \emph{doppia barriera}, con una barriera
+        inferiore $L$ e una superiore $U$; per esempio, una double
+        barrier di tipo out si estingue se $S(t) \le L$ oppure
+        $S(t) \ge U$ in almeno un istante $t \le T$.
+\end{itemize}
+
+\begin{esempio}[up-and-out barrier call]
+Scadenza $T = 2$ anni, barriera superiore $U = 90$ euro, strike
+$E = 70$ euro.
+\begin{enumerate}
+  \item Se $S(t) < 90$ per ogni $0 \le t \le 2$, la barriera non è mai
+        raggiunta: l'opzione non diventa ``out'' e a scadenza si può
+        esercitare.
+  \item Se $S(t) < 90$ per $0 \le t < 1{,}5$, $S(t) \ge 90$ per
+        $1{,}5 \le t \le 1{,}8$ e $S(t) < 90$ per $1{,}8 < t \le 2$, la
+        barriera è raggiunta in $t = 1{,}5$ e l'opzione diventa
+        ``out'': non si può esercitare a scadenza, anche se $S(2) < 90$.
+\end{enumerate}
+\end{esempio}
+
+\begin{esempio}[down-and-in barrier call]
+Scadenza $T = 2$ anni, barriera inferiore $L = 60$ euro, strike
+$E = 50$ euro.
+\begin{enumerate}
+  \item Se $S(t) \ge 60$ per $0 \le t \le 1{,}5$ e $S(t) \le 60$ per
+        $1{,}5 < t \le 2$, la barriera viene raggiunta e l'opzione
+        diventa ``in'': si può esercitare a scadenza.
+  \item Se $S(t) > 60$ per ogni $0 \le t \le 2$, la barriera non viene
+        mai raggiunta e l'opzione non si può esercitare.
+\end{enumerate}
+\end{esempio}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap3-barriera}
+  \caption{Up-and-out call con $U = 90$, $E = 70$, $T = 2$: due
+  traiettorie simulate. Quella arancione tocca la barriera (cerchio) e
+  l'opzione si estingue, anche se il prezzo poi riscende sotto $90$.}
+\end{figure}
+
+Le opzioni barriera sono \emph{opzioni dipendenti dal percorso}
+(\emph{path-dependent}; le slide le chiamano \emph{time-dependent}): il guadagno dipende dal
+prezzo $S(t)$ sull'intero intervallo $[0, T]$, non solo da $S(T)$.
+
+\subsection{Opzioni vanilla e loro payoff}
+
+Ci concentreremo sulle opzioni semplici, che danno il diritto di
+acquistare (call) o vendere (put) il sottostante solo alla scadenza
+(europee), a uno strike prestabilito: le \emph{vanilla call} e
+\emph{vanilla put}. Il \emph{payoff} di un'opzione è ciò che si guadagna
+esercitandola alla scadenza; dipende dallo strike $E$ e dal prezzo
+$S(T)$, che è ignoto per $t < T$.
+
+\paragraph{Call.}
+\begin{itemize}
+  \item Se $S(T) > E$: esercitando compriamo a $E$ ciò che vale $S(T)$
+        (e possiamo rivenderlo a $S(T)$); esercitiamo e guadagniamo
+        $S(T) - E$.
+  \item Se $S(T) \le E$: non conviene comprare a $E$ ciò che vale meno
+        (per esempio, con $E = 100$ e $S(T) = 80$); non esercitiamo e il
+        payoff è $0$.
+\end{itemize}
+
+\paragraph{Put.}
+\begin{itemize}
+  \item Se $S(T) < E$: esercitando vendiamo a $E$ ciò che vale $S(T)$;
+        guadagniamo $E - S(T)$.
+  \item Se $S(T) \ge E$: non esercitiamo; payoff $0$.
+\end{itemize}
+
+Omettendo la dipendenza di $S$ da $T$, che resta sottintesa:
+
+\begin{formula}[Payoff delle opzioni vanilla]
+\[
+  \text{call: } \Payoff(S) = \begin{cases} S - E & S > E\\ 0 & S \le E\end{cases}
+  = \max(S - E, 0),
+  \quad
+  \text{put: } \Payoff(S) = \max(E - S, 0).
+\]
+\end{formula}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap3-payoff}
+  \caption{Payoff di call e put con $E = 100$. Il payoff della call
+  cresce con $S$ (pendenza $1$ per $S > E$); quello della put decresce
+  (pendenza $-1$ per $S < E$). Entrambi non sono derivabili in
+  $S = E$.}
+\end{figure}
+
+\subsection{Il valore di un'opzione}
+
+Il valore (o prezzo) di un'opzione è il prezzo che si paga per
+acquistarla o venderla. Varia nel tempo (l'opzione ha un valore per ogni
+$t \le T$) e con il prezzo corrente $S$ del sottostante. Indicheremo:
+\begin{itemize}
+  \item con $C(t, S)$ il prezzo di una call;
+  \item con $P(t, S)$ il prezzo di una put;
+  \item con $D(t, S)$ il prezzo di un derivato generico.
+\end{itemize}
+Qui $S$ indica il prezzo ``corrente'', cioè al tempo $t$.
+
+D'ora in poi consideriamo un derivato generico che soddisfa due ipotesi:
+\begin{itemize}
+  \item è \emph{europeo} (si esercita solo alla scadenza);
+  \item il payoff dipende \emph{solo dal prezzo del sottostante alla
+        scadenza} (sono quindi escluse, per ora, le opzioni dipendenti
+        dal percorso).
+\end{itemize}
+Call e put vanilla soddisfano queste ipotesi, ma anche le opzioni
+binarie.
+
+\paragraph{Il valore a scadenza.} A scadenza il valore di un derivato è
+il suo payoff: se compriamo una call in $T$ dobbiamo pagare esattamente
+$\max(S - E, 0)$, perché tanto vale il diritto di esercitarla in quel
+momento. Quindi
+\begin{formula}[Condizione a scadenza]
+\[
+  C(T, S) = \max(S - E, 0), \qquad
+  P(T, S) = \max(E - S, 0), \qquad
+  D(T, S) = \Payoff(S).
+\]
+\end{formula}
+
+\begin{esempio}[binary call]
+Paga $1$ euro se $S > E$ e $0$ altrimenti:
+$\Payoff(S) = 1$ se $S > E$, $0$ se $S \le E$, e
+$D(T, S) = \Payoff(S)$.
+\begin{center}
+\includegraphics[width=0.55\linewidth]{cap3-binaria}
+\end{center}
+\end{esempio}
+
+La domanda importante è: qual è il valore \emph{prima} della scadenza,
+cioè come si trovano $D(t, S)$, $C(t, S)$ e $P(t, S)$ per $t < T$? È la
+domanda a cui risponde il modello di Black--Scholes, un modello di
+\emph{pricing} delle opzioni.
+
+% =====================================================================
+\section{Il modello di Black--Scholes}
+% =====================================================================
+
+\subsection{Ipotesi}
+
+Consideriamo un derivato europeo generico, di prezzo $D$, scritto su un
+singolo sottostante di prezzo $S$, con payoff funzione solo di $S(T)$.
+
+\begin{formula}[Ipotesi principale: il sottostante è lognormale]
+Il prezzo del sottostante segue un moto browniano geometrico con drift
+$\mu$ e volatilità $\sigma$:
+\[
+  \dd S(t) = \mu S(t)\,\dd t + \sigma S(t)\,\dd W(t)
+  \qquad (\text{in breve: } \dd S = \mu S\,\dd t + \sigma S\,\dd W),
+\]
+dove $W$ è un processo di Wiener.
+\end{formula}
+
+Altre ipotesi:
+\begin{itemize}
+  \item il sottostante non paga dividendi durante la vita dell'opzione
+        (ipotesi rimossa in \cref{sec:dividendi});
+  \item esiste un tasso privo di rischio $r$ costante, composto
+        continuamente, uguale per prestiti e depositi, e si può prendere
+        o dare in prestito qualsiasi importo;
+  \item non ci sono tasse né costi di transazione;
+  \item è consentito il trading continuo;
+  \item si possono comprare, vendere e vendere allo scoperto l'opzione e
+        qualsiasi frazione del sottostante.
+\end{itemize}
+
+\subsection{Il lemma di Itô per una funzione del sottostante}
+
+Applichiamo la formula di Itô (\cref{cap:probabilita}) al processo
+$\dd S = \mu S\,\dd t + \sigma S\,\dd W$, il cui coefficiente di
+diffusione è $b = \sigma S$. Per una funzione $f(t, S)$:
+\begin{equation}
+  \dd f = \frac{\partial f}{\partial t}\,\dd t + \frac{\partial f}{\partial S}\,\dd S
+  + \frac12\sigma^2 S^2 \frac{\partial^2 f}{\partial S^2}\,\dd t .
+  \label{eq:ito-S}
+\end{equation}
+
+\subsection{L'equazione alle derivate parziali di Black--Scholes}
+\label{sec:pde-bs}
+
+Il prezzo $D(t, S)$ è per ora sconosciuto. Ricaveremo un'equazione alle
+derivate parziali (\emph{partial differential equation}, PDE) che esso
+deve soddisfare sotto la condizione di non arbitraggio; il prezzo
+corrispondente è il \emph{prezzo di non arbitraggio}.
+
+\subsubsection{Passo 1: il portafoglio}
+
+Al tempo $t < T$ formiamo un portafoglio in cui compriamo $1$ derivato e
+$-\Delta$ unità del sottostante:
+\[
+  \pi = D - \Delta\, S .
+\]
+$\Delta$ sarà scelto fra poco e può avere segno qualsiasi: se
+$\Delta < 0$, $-\Delta > 0$ e stiamo comprando il sottostante; se
+$\Delta > 0$ lo stiamo vendendo allo scoperto. $\Delta$ è mantenuto
+costante nell'intervallo da $t$ a $t + \dd t$.
+
+\subsubsection{Passo 2: la variazione del portafoglio}
+
+Nell'intervallo $[t, t + \dd t]$, con $\Delta$ fisso,
+\[
+  \dd\pi = \dd D - \Delta\,\dd S .
+\]
+Esprimiamo $\dd D$ con il lemma di Itô \eqref{eq:ito-S} applicato a
+$f = D$:
+\[
+  \dd\pi = \frac{\partial D}{\partial t}\,\dd t + \frac{\partial D}{\partial S}\,\dd S
+  + \frac12\sigma^2 S^2\frac{\partial^2 D}{\partial S^2}\,\dd t - \Delta\,\dd S .
+\]
+
+\subsubsection{Passo 3: la copertura (\emph{hedging})}
+
+Facciamo la scelta ``furba''
+\[
+  \Delta = \frac{\partial D}{\partial S} .
+\]
+I due termini in $\dd S$ si cancellano e resta
+\[
+  \dd\pi = \left(\frac{\partial D}{\partial t}
+  + \frac12\sigma^2 S^2\frac{\partial^2 D}{\partial S^2}\right)\dd t .
+\]
+Questa variazione è \emph{priva di rischio}: $S$ è il prezzo al tempo
+$t$, noto (``lo leggiamo sul giornale''); l'incertezza sta nella
+variazione futura $\dd S$, che dipende da $\dd W$, ma il termine in
+$\dd S$ è scomparso.
+
+\begin{formula}[Hedge ratio (delta)]
+\[
+  \Delta = \frac{\partial D}{\partial S}
+\]
+indica quante unità del sottostante vendere allo scoperto (o
+acquistare, secondo il segno) per coprire il rischio del portafoglio, che
+diventa un portafoglio \emph{coperto} (\emph{hedged}).
+\end{formula}
+
+\subsubsection{Passo 4: il non arbitraggio}
+
+Un portafoglio privo di rischio deve rendere il tasso privo di rischio
+(\cref{cap:richiami}): $\dd\pi = r\pi\,\dd t$. Quindi
+\[
+  \left(\frac{\partial D}{\partial t}
+  + \frac12\sigma^2 S^2\frac{\partial^2 D}{\partial S^2}\right)\dd t
+  = r\pi\,\dd t = r(D - \Delta S)\,\dd t .
+\]
+Semplificando $\dd t$ e sostituendo $\Delta = \partial D/\partial S$:
+\[
+  \frac{\partial D}{\partial t} + \frac12\sigma^2 S^2\frac{\partial^2 D}{\partial S^2}
+  = rD - rS\frac{\partial D}{\partial S},
+\]
+e portando tutto a primo membro:
+
+\begin{formula}[Equazione di Black--Scholes]
+\[
+  \frac{\partial D(t,S)}{\partial t} + rS\,\frac{\partial D(t,S)}{\partial S}
+  + \frac12\sigma^2 S^2\,\frac{\partial^2 D(t,S)}{\partial S^2} - rD(t,S) = 0 .
+\]
+\end{formula}
+
+Vale per \emph{qualsiasi} derivato europeo che soddisfi le ipotesi
+fatte, e permette di determinarne il prezzo di non arbitraggio: per
+ogni $t < T$ si può risolverla (anche se non è facile) e trovare
+$D(t, S)$.
+
+\begin{approfondimento}[sulla costanza di $\Delta$]
+Nella derivazione $\Delta$ è tenuto fisso su $[t, t+\dd t]$ e poi
+aggiornato al nuovo valore $\partial D/\partial S$: è una strategia di
+copertura \emph{dinamica}, ribilanciata in continuo. Una derivazione
+rigorosa richiede che il portafoglio sia \emph{autofinanziante} (i
+ribilanciamenti non immettono né prelevano denaro); il risultato, cioè
+la PDE, è lo stesso.
+\end{approfondimento}
+
+\subsection{Condizione finale e problema backward}
+
+L'equazione di Black--Scholes da sola non determina univocamente
+$D(t, S)$: \emph{qualsiasi} derivato europeo la soddisfa. Per
+individuare il prezzo di un derivato specifico serve anche il suo
+payoff, che fissa il valore a scadenza. Si risolve quindi la PDE con una
+\emph{condizione finale}:
+
+\begin{formula}[Problema di Black--Scholes]
+\[
+  \begin{cases}
+    \dfrac{\partial D}{\partial t} + rS\dfrac{\partial D}{\partial S}
+    + \dfrac12\sigma^2 S^2\dfrac{\partial^2 D}{\partial S^2} - rD = 0, & t < T,\\[3mm]
+    D(T, S) = \Payoff(S).
+  \end{cases}
+\]
+\end{formula}
+
+Il problema è \emph{all'indietro} (\emph{backward}): la soluzione è nota
+al tempo finale $t = T$ e va trovata per tutti i tempi $t < T$.
+
+Per una call vanilla la condizione finale è $C(T, S) = \max(S - E, 0)$;
+per una put vanilla $P(T, S) = \max(E - S, 0)$; la PDE è la stessa con
+$D$ sostituito da $C$ o da $P$.
+
+\subsection{La formula di Black--Scholes}
+
+Risolvere analiticamente le PDE va oltre lo scopo del corso; vedremo nel
+\cref{cap:differenze-finite} come risolverle numericamente. Black e
+Scholes hanno trovato la soluzione esplicita per le call e put europee
+vanilla:
+
+\begin{formula}[Formula di Black--Scholes]
+\[
+  C(t, S) = S\,N(d_1) - E\,e^{-r(T-t)}\,N(d_2), \qquad
+  P(t, S) = E\,e^{-r(T-t)}\,N(-d_2) - S\,N(-d_1),
+\]
+\[
+  d_1 = \frac{\ln\dfrac{S}{E} + \Bigl(r + \dfrac12\sigma^2\Bigr)(T - t)}{\sigma\sqrt{T - t}},
+  \qquad
+  d_2 = \frac{\ln\dfrac{S}{E} + \Bigl(r - \dfrac12\sigma^2\Bigr)(T - t)}{\sigma\sqrt{T - t}}
+      = d_1 - \sigma\sqrt{T - t},
+\]
+dove $N(x) = \dfrac{1}{\sqrt{2\pi}}\displaystyle\int_{-\infty}^{x} e^{-s^2/2}\,\dd s$
+è la funzione di ripartizione della normale standard.
+\end{formula}
+
+I prezzi $C(t, S)$ e $P(t, S)$ sono funzioni delle due variabili $t$ e
+$S$, come mostra la figura seguente.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{cap3-bs-prezzi}
+  \caption{Prezzi di Black--Scholes di call e put con $E = 100$,
+  $T = 1$, $r = 0{,}05$, $\sigma = 0{,}3$, a tre istanti. A $t = 1$
+  (scadenza) il prezzo coincide con il payoff; prima della scadenza la
+  curva è regolare e, per la call, sta sopra il payoff.}
+  \label{fig:bs-prezzi}
+\end{figure}
+
+\begin{esempio}[un prezzo di Black--Scholes]
+Con $S = E = 100$, $T - t = 1$, $r = 0{,}05$, $\sigma = 0{,}3$:
+\[
+  d_1 = \frac{0 + (0{,}05 + 0{,}045)\cdot 1}{0{,}3} = 0{,}31667,
+  \qquad d_2 = 0{,}31667 - 0{,}3 = 0{,}01667,
+\]
+\[
+  C = 100\,N(0{,}31667) - 100\,e^{-0{,}05}N(0{,}01667)
+    \approx 100\cdot 0{,}62425 - 95{,}123\cdot 0{,}50665 \approx 14{,}231,
+\]
+\[
+  P = 100\,e^{-0{,}05}N(-0{,}01667) - 100\,N(-0{,}31667) \approx 9{,}354 .
+\]
+\end{esempio}
+
+% =====================================================================
+\section{Il ruolo del drift e il modello binomiale}
+% =====================================================================
+
+\subsection{Una domanda curiosa}
+
+Nel problema di Black--Scholes il prezzo del derivato è soluzione della
+PDE con la condizione finale, mentre il sottostante, per ipotesi, segue
+$\dd S = \mu S\,\dd t + \sigma S\,\dd W$. Ma \emph{dov'è $\mu$ nella
+PDE?} Il prezzo del sottostante dipende da $\mu$: perché il prezzo del
+derivato no?
+
+Per rispondere parleremo di valutazione \emph{neutrale al rischio}
+(\emph{risk-neutral}), introducendola con un modello matematicamente
+più semplice: il modello binomiale.
+
+\subsection{Il modello binomiale a un periodo}
+
+Abbiamo un solo intervallo di tempo (un anno, un mese, un giorno, \dots)
+da oggi $t$ alla scadenza $T$. Il prezzo del sottostante, che in $t$
+vale $S$, in $T$ può assumere solo due valori:
+\[
+  S(T) = \begin{cases}
+    S\,u & \text{con probabilità } q_u,\\
+    S\,d & \text{con probabilità } q_d,
+  \end{cases}
+\]
+con $u > d$ costanti reali, $q_u + q_d = 1$ e $q_u, q_d > 0$
+(strettamente, altrimenti non ci sarebbe incertezza). $q_u$ e $q_d$ sono
+le probabilità \emph{reali}.
+
+\begin{esempio}
+Con $S = 100$, $u = 1{,}2$, $d = 0{,}9$, $q_u = 0{,}3$: il sottostante
+sale a $120$ con probabilità $0{,}3$ o scende a $90$ con probabilità
+$0{,}7$.
+\end{esempio}
+
+Il modello è discreto (due stati, un solo passo da $t$ a $T$); coerentemente
+usiamo un tasso discreto $i$ sul periodo: $1$ euro depositato in $t$
+diventa $1 + i$ in $T$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[
+  nodo/.style={draw=blu!70!black, fill=blu!6, rounded corners=2pt, minimum width=1.6cm, minimum height=0.8cm, font=\small},
+  freccia/.style={-{Stealth[length=2.2mm]}, thick, grigio}]
+  \node[nodo] (S) at (0,0) {$S$};
+  \node[nodo] (Su) at (4.2,1.3) {$S u$};
+  \node[nodo] (Sd) at (4.2,-1.3) {$S d$};
+  \draw[freccia] (S) -- node[above left, font=\small] {$q_u$} (Su);
+  \draw[freccia] (S) -- node[below left, font=\small] {$q_d$} (Sd);
+  \node[nodo, draw=arancio!80!black, fill=arancio!6] (D) at (8.6,0) {$D$};
+  \node[nodo, draw=arancio!80!black, fill=arancio!6] (Du) at (12.2,1.3) {$D_u$};
+  \node[nodo, draw=arancio!80!black, fill=arancio!6] (Dd) at (12.2,-1.3) {$D_d$};
+  \draw[freccia] (D) -- (Du);
+  \draw[freccia] (D) -- (Dd);
+  \node[font=\small, grigio] at (0,-2.3) {tempo $t$};
+  \node[font=\small, grigio] at (4.2,-2.3) {tempo $T$};
+  \node[font=\small, grigio] at (8.6,-2.3) {tempo $t$};
+  \node[font=\small, grigio] at (12.2,-2.3) {tempo $T$};
+\end{tikzpicture}
+\caption{Modello binomiale a un periodo: sottostante (a sinistra) e
+derivato (a destra). $q_u$ e $q_d$ sono le probabilità reali (sotto la
+misura neutrale al rischio diventeranno $p_u$ e $p_d$); $D_u$ e $D_d$ sono
+i payoff nei due stati.}
+\label{fig:albero}
+\end{figure}
+
+\subsection{La condizione di non arbitraggio}
+
+\begin{proposizione}
+Nel modello binomiale l'assenza di arbitraggio richiede
+\[
+  d < 1 + i < u .
+\]
+\end{proposizione}
+
+\begin{proof}
+Mostriamo che se la condizione è violata esiste un arbitraggio.
+\begin{itemize}
+  \item \emph{Caso $d > 1 + i$.} Compriamo il sottostante in $t$ pagando
+        $S$ (preso in prestito al tasso $i$). In $T$ il sottostante vale
+        almeno $Sd > S(1 + i)$: rivendendolo e restituendo il prestito
+        guadagniamo con certezza più di quanto avremmo ottenuto in
+        banca.
+  \item \emph{Caso $u < 1 + i$.} In $t$ vendiamo allo scoperto il
+        sottostante (investimento nullo), riceviamo $S$ e lo depositiamo
+        in banca. In $T$ abbiamo $S(1 + i)$, maggiore sia di $Su$ sia di
+        $Sd$: ricompriamo il sottostante, lo restituiamo e ci resta un
+        guadagno certamente positivo.
+  \item \emph{Caso limite $d = 1 + i$.} Comprando il sottostante,
+        nel caso peggiore otteniamo $Sd = S(1 + i)$, cioè quanto in
+        banca; ma con probabilità $q_u > 0$ il prezzo sale e guadagniamo
+        di più. È un arbitraggio (perdita impossibile, guadagno extra
+        con probabilità positiva) e va escluso. Analogamente si esclude
+        $u = 1 + i$ con la vendita allo scoperto. \qedhere
+\end{itemize}
+\end{proof}
+
+\subsection{Valutazione del derivato per copertura}
+
+Consideriamo un derivato con scadenza $T$ il cui payoff dipende solo da
+$S(T)$: può assumere solo due valori, $D_u$ (se il sottostante vale
+$Su$) e $D_d$ (se vale $Sd$). Sia $D$ il suo prezzo in $t$, incognito.
+
+\subsubsection{Il portafoglio coperto}
+
+In $t$ formiamo, come nel modello continuo, il portafoglio
+$\pi(t) = D - \Delta S$. In $T$:
+\begin{equation}
+  \pi(T) = \begin{cases}
+    D_u - \Delta\, S u & \text{con probabilità } q_u,\\
+    D_d - \Delta\, S d & \text{con probabilità } q_d.
+  \end{cases}
+  \label{eq:pi-binom}
+\end{equation}
+Scegliamo $\Delta$ in modo che $\pi(T)$ sia lo stesso nei due stati
+(portafoglio privo di rischio):
+\[
+  D_u - \Delta S u = D_d - \Delta S d
+  \quad\Longrightarrow\quad
+  \Delta = \frac{D_u - D_d}{Su - Sd} .
+\]
+Sostituendo in \eqref{eq:pi-binom}:
+\[
+  \pi(T) = D_u - \frac{D_u - D_d}{Su - Sd}\,Su = D_u - \frac{D_u - D_d}{u - d}\,u,
+  \qquad
+  \pi(t) = D - \frac{D_u - D_d}{Su - Sd}\,S = D - \frac{D_u - D_d}{u - d}.
+\]
+
+\subsubsection{Il non arbitraggio}
+
+Il portafoglio è privo di rischio, quindi deve rendere il tasso $i$:
+$\pi(T) = \pi(t)(1 + i)$, cioè
+\[
+  D_u - \frac{D_u - D_d}{u - d}\,u = \left(D - \frac{D_u - D_d}{u - d}\right)(1 + i).
+\]
+In questa equazione $u, d, i, D_u, D_d$ sono noti: ricaviamo $D$.
+Isoliamo $D(1+i)$:
+\[
+  D(1 + i) = D_u - \frac{D_u - D_d}{u - d}\,u + \frac{D_u - D_d}{u - d}(1 + i).
+\]
+Raccogliamo i coefficienti di $D_u$ e di $D_d$:
+\begin{align*}
+  D(1 + i) &= D_u\left(1 - \frac{u}{u - d} + \frac{1 + i}{u - d}\right)
+            + D_d\left(\frac{u}{u - d} - \frac{1 + i}{u - d}\right)\\
+           &= D_u\,\frac{(u - d) - u + (1 + i)}{u - d} + D_d\,\frac{u - (1 + i)}{u - d}
+            = D_u\,\frac{1 + i - d}{u - d} + D_d\,\frac{u - (1 + i)}{u - d}.
+\end{align*}
+
+\begin{formula}[Prezzo nel modello binomiale]
+\[
+  D = \frac{1}{1 + i}\bigl(p_u D_u + p_d D_d\bigr),
+  \qquad
+  p_u = \frac{1 + i - d}{u - d}, \qquad p_d = \frac{u - (1 + i)}{u - d}.
+\]
+\end{formula}
+
+Proprietà di $p_u$ e $p_d$:
+\begin{enumerate}
+  \item sono \emph{positive}: dalla condizione di non arbitraggio
+        $d < 1 + i < u$ (e $u > d$) i numeratori e il denominatore sono
+        positivi;
+  \item \emph{sommano a uno}:
+        $p_u + p_d = \dfrac{1 + i - d + u - (1 + i)}{u - d} = \dfrac{u - d}{u - d} = 1$.
+\end{enumerate}
+Si possono quindi interpretare come \emph{probabilità}.
+
+\begin{esempio}[call nel modello binomiale]
+$S = 100$, $u = 1{,}2$, $d = 0{,}9$, $q_u = 0{,}3$, tasso $i = 0{,}0425$ sul
+periodo, call con $T = 1$ e $E = 80$. La condizione di non arbitraggio
+vale: $0{,}9 < 1{,}0425 < 1{,}2$.
+\[
+  D_u = \max(100\cdot 1{,}2 - 80, 0) = 40, \qquad
+  D_d = \max(100\cdot 0{,}9 - 80, 0) = 10,
+\]
+\[
+  p_u = \frac{1{,}0425 - 0{,}9}{1{,}2 - 0{,}9} = 0{,}475, \qquad
+  p_d = \frac{1{,}2 - 1{,}0425}{1{,}2 - 0{,}9} = 0{,}525,
+\]
+\[
+  D = \frac{40\cdot 0{,}475 + 10\cdot 0{,}525}{1{,}0425}
+    = \frac{19 + 5{,}25}{1{,}0425} = \frac{24{,}25}{1{,}0425} \approx 23{,}26 .
+\]
+\emph{Verifica con la copertura:} $\Delta = (40 - 10)/(120 - 90) = 1$; in
+$T$ il portafoglio vale $40 - 120 = 10 - 90 = -80$ in entrambi gli stati;
+in $t$ deve valere $-80/1{,}0425 = -76{,}74 = D - 100$, da cui di nuovo
+$D \approx 23{,}26$.
+\end{esempio}
+
+\begin{correzione}[esempio binomiale]
+Le slide riportano $D = 27{,}475$, che è errato: $40\cdot 0{,}475 +
+10\cdot 0{,}525 = 24{,}25$ e $24{,}25/1{,}0425 \approx 23{,}26$.
+Il valore corretto è confermato dalla verifica con il portafoglio
+coperto.
+\end{correzione}
+
+\subsection{Probabilità neutrali al rischio e martingale}
+
+Nel calcolo del prezzo \emph{non} compaiono le probabilità reali $q_u$ e
+$q_d$: si usano invece $p_u$ e $p_d$. È come se il sottostante salisse
+con probabilità $p_u$ (invece di $q_u$) e scendesse con probabilità
+$p_d$ (invece di $q_d$). Che tipo di probabilità sono?
+
+Indichiamo con $\Ex^P$ il valore atteso calcolato con $p_u$ e $p_d$.
+Per il sottostante:
+\begin{align*}
+  \Ex^P[S(T)] &= Su\,p_u + Sd\,p_d
+  = S\,\frac{u(1 + i - d) + d\bigl(u - (1 + i)\bigr)}{u - d}\\
+  &= S\,\frac{u(1 + i) - ud + du - d(1 + i)}{u - d}
+  = S\,\frac{(u - d)(1 + i)}{u - d} = S(1 + i).
+\end{align*}
+Sotto $p_u, p_d$ il sottostante rende in media esattamente il tasso
+privo di rischio. Scontando con il fattore $1/(1+i)$:
+\[
+  \frac{\Ex^P[S(T)]}{1 + i} = S :
+\]
+il \emph{valore atteso scontato} del prezzo in $T$ è uguale al prezzo in
+$t$. Si dice che sotto $p_u, p_d$ il prezzo scontato del sottostante è
+una \emph{martingala}: in media non cambia.
+
+Lo stesso vale per il derivato: $p_u D_u + p_d D_d$ è il valore atteso
+del suo prezzo in $T$, e la formula $D = \frac{1}{1+i}(p_u D_u + p_d D_d)$
+dice che il prezzo in $t$ è il valore atteso scontato del prezzo in $T$.
+Anche il prezzo scontato del derivato è una martingala.
+
+\Needspace{4\baselineskip}
+\begin{definizione}[martingala, in termini semplici]
+Una martingala è un processo stocastico il cui valore atteso a qualsiasi
+tempo futuro, data l'informazione di oggi, è uguale al valore che ha
+oggi.
+\end{definizione}
+
+Concretamente, introducendo $\tau \in \{t, T\}$ e il prezzo scontato
+\[
+  \text{PrezzoScontato}(\tau) = \frac{S(\tau)}{(1 + i)^{(\tau - t)/(T - t)}},
+\]
+l'esponente vale $0$ per $\tau = t$ e $1$ per $\tau = T$. Quindi
+\[
+  \text{PrezzoScontato}(t) = S, \qquad
+  \Ex^P[\text{PrezzoScontato}(T)] = \frac{\Ex^P[S(T)]}{1+i} = S :
+\]
+è una martingala.
+
+\begin{definizione}[misura martingala equivalente]
+La misura di probabilità $P$ data da $p_u$ e $p_d$ si chiama
+\emph{misura martingala equivalente} (o misura neutrale al rischio).
+``Equivalente'' significa che $P$ e la misura reale ($q_u$, $q_d$)
+assegnano probabilità nulla agli stessi eventi: qui nessuna delle due
+contiene valori nulli.
+\end{definizione}
+
+Tutto ciò è possibile se e solo se vale $d < 1 + i < u$: altrimenti $p_u$
+o $p_d$ non sarebbero positive. Siamo partiti dal non arbitraggio e
+abbiamo trovato probabilità positive sotto cui i prezzi scontati sono
+martingale; si dimostra che vale anche il viceversa.
+
+\begin{formula}[Teorema fondamentale dell'asset pricing]
+Il mercato è privo di arbitraggio \emph{se e solo se} esiste una misura
+di probabilità martingala equivalente (neutrale al rischio), cioè
+probabilità positive sotto le quali i prezzi scontati di tutte le
+attività (sottostante e derivati) sono martingale.
+\end{formula}
+
+% =====================================================================
+\section{Valutazione neutrale al rischio nel modello di Black--Scholes}
+% =====================================================================
+
+\subsection{Perché \texorpdfstring{$\mu$}{mu} non compare}
+
+Possiamo ora rispondere alla domanda rimasta aperta: nella PDE di
+Black--Scholes $\mu$ non compare perché il prezzo del derivato è
+calcolato sotto la misura martingala equivalente, sotto la quale il
+prezzo scontato di ogni attività è una martingala.
+
+Per il sottostante, ``il prezzo scontato è una martingala'' significa
+che investendo nel sottostante si ottiene, in media, lo stesso
+rendimento che depositando il denaro in banca al tasso $r$. Nel modello
+di Black--Scholes ciò accade se e solo se $\mu$ viene sostituito da $r$:
+
+\begin{formula}[Dinamica reale e dinamica neutrale al rischio]
+\begin{align*}
+  \dd S &= \mu S\,\dd t + \sigma S\,\dd W && \text{sotto la misura reale},\\
+  \dd S &= r S\,\dd t + \sigma S\,\dd W && \text{sotto la misura martingala equivalente.}
+\end{align*}
+\end{formula}
+
+\begin{approfondimento}[un controllo del perché $\mu$ diventa $r$]
+Le slide omettono la dimostrazione. Un controllo semplice usa il valore
+atteso del moto browniano geometrico (\cref{cap:probabilita}):
+$\Ex[S_T] = S_0 e^{\mu T}$, quindi
+\[
+  \Ex\bigl[e^{-rT}S_T\bigr] = S_0\, e^{(\mu - r)T},
+\]
+che è uguale a $S_0$ (proprietà di martingala del prezzo scontato) se e
+solo se $\mu = r$. Il cambio di misura che realizza questa sostituzione
+è dato dal teorema di Girsanov; la volatilità $\sigma$ non cambia.
+\end{approfondimento}
+
+Nel mondo reale il sottostante evolve con il vero drift $\mu$; passando
+alla misura martingala equivalente (risk-neutral) evolve con il tasso
+$r$. Il teorema fondamentale dice di più: sotto questa misura anche il
+prezzo scontato del derivato è una martingala, cioè
+$D(t, S) = e^{-r(T-t)}\,\Ex[D(T, S(T))]$, e poiché a scadenza il prezzo è
+il payoff:
+
+\begin{formula}[Metodo del valore atteso scontato]
+\[
+  D(t, S) = e^{-r(T - t)}\;\Ex\bigl[\Payoff\bigl(S(T)\bigr)\bigr],
+  \qquad \text{con } \dd S = rS\,\dd t + \sigma S\,\dd W,\ S(t) = S .
+\]
+Il prezzo di non arbitraggio è il valore atteso scontato del payoff,
+calcolato con la dinamica neutrale al rischio.
+\end{formula}
+
+Il fattore di sconto è $e^{-r(T-t)}$, versione continua di $1/(1+i)$ del
+modello binomiale. Questo approccio è del tutto equivalente a risolvere
+il problema di Black--Scholes: il prezzo $D(t, S)$ che si ottiene è
+esattamente lo stesso.
+
+\begin{approfondimento}[il legame fra PDE e valore atteso]
+L'equivalenza fra la PDE con condizione finale e la formula del valore
+atteso scontato è un caso particolare del \emph{teorema di
+Feynman--Kac}. Si può vedere euristicamente così: sia
+$M_t = e^{-rt}D(t, S_t)$ con $\dd S = rS\,\dd t + \sigma S\,\dd W$. Per
+Itô,
+\[
+  \dd M_t = e^{-rt}\left(\pd{D}{t} + rS\pd{D}{S}
+  + \tfrac12\sigma^2S^2\pdd{D}{S} - rD\right)\dd t
+  + e^{-rt}\sigma S\pd{D}{S}\,\dd W .
+\]
+Se $D$ risolve la PDE il termine in $\dd t$ si annulla e $M$ è una
+martingala: il suo valore atteso futuro, dato lo stato attuale, è il
+valore attuale. Quindi
+$e^{-rt}D(t, S) = \Ex\bigl[e^{-rT}D(T, S_T) \bigm| S_t = S\bigr]$ e,
+moltiplicando per $e^{rt}$ e usando $D(T, S_T) = \Payoff(S_T)$, si
+ottiene la formula del valore atteso scontato.
+\end{approfondimento}
+
+\subsection{Il valore atteso scontato per una call}
+
+Vediamo come funziona il metodo per una call vanilla, con
+$\Payoff(S(T)) = \max(S(T) - E, 0)$, al tempo $t = 0$ (con $S(0)$
+noto). La soluzione della SDE neutrale al rischio è
+\[
+  S(T) = S(0)\,e^{(r - \sigma^2/2)T + \sigma(W(T) - W(0))},
+  \qquad W(T) - W(0) \overset{d}{=} \sqrt T\, Z,\ Z \sim \Norm(0,1),
+\]
+quindi $S(T) \overset{d}{=} S(0)\,e^{(r - \sigma^2/2)T + \sigma\sqrt T Z}$ e
+\begin{equation}
+  C(0, S(0)) = e^{-rT}\,\Ex\Bigl[\max\bigl(S(0)\,e^{(r - \sigma^2/2)T + \sigma\sqrt T Z} - E,\ 0\bigr)\Bigr].
+  \label{eq:call-attesa}
+\end{equation}
+Scrivendo il valore atteso come integrale rispetto alla densità normale
+standard:
+\[
+  C(0, S(0)) = e^{-rT}\int_{-\infty}^{+\infty}
+  \max\bigl(S(0)\,e^{(r - \sigma^2/2)T + \sigma\sqrt T z} - E,\ 0\bigr)
+  \frac{1}{\sqrt{2\pi}}e^{-z^2/2}\,\dd z .
+\]
+Le slide non mostrano come calcolare l'integrale; lo facciamo qui sotto,
+ottenendo proprio la formula di Black--Scholes.
+
+\begin{approfondimento}[dalla formula del valore atteso alla formula di Black--Scholes]
+Scriviamo $S_0 = S(0)$ e $\varphi(z) = e^{-z^2/2}/\sqrt{2\pi}$.
+
+\emph{1. Dove l'opzione è esercitata.} L'integrando è positivo se e solo
+se
+\begin{align*}
+  S_0 e^{(r - \sigma^2/2)T + \sigma\sqrt T z} > E
+  &\iff z > \frac{\ln(E/S_0) - (r - \sigma^2/2)T}{\sigma\sqrt T}\\
+  &\iff z > -\,\frac{\ln(S_0/E) + (r - \sigma^2/2)T}{\sigma\sqrt T} = -d_2 .
+\end{align*}
+Quindi
+\[
+  C = e^{-rT}\left[S_0\int_{-d_2}^{\infty} e^{(r - \sigma^2/2)T + \sigma\sqrt T z}\varphi(z)\,\dd z
+  - E\int_{-d_2}^{\infty}\varphi(z)\,\dd z\right].
+\]
+
+\emph{2. Il secondo integrale.} Per la simmetria della normale,
+$\int_{-d_2}^{\infty}\varphi = 1 - N(-d_2) = N(d_2)$.
+
+\emph{3. Il primo integrale: completamento del quadrato.}
+\[
+  \sigma\sqrt T z - \frac{z^2}{2} = -\frac{(z - \sigma\sqrt T)^2}{2} + \frac{\sigma^2 T}{2},
+\]
+quindi
+\[
+  e^{(r - \sigma^2/2)T + \sigma\sqrt T z}\varphi(z)
+  = e^{rT}\,\frac{1}{\sqrt{2\pi}}e^{-(z - \sigma\sqrt T)^2/2}
+  = e^{rT}\varphi(z - \sigma\sqrt T).
+\]
+Con il cambio di variabile $w = z - \sigma\sqrt T$:
+\[
+  \int_{-d_2}^{\infty} e^{rT}\varphi(z - \sigma\sqrt T)\,\dd z
+  = e^{rT}\int_{-d_2 - \sigma\sqrt T}^{\infty}\varphi(w)\,\dd w
+  = e^{rT}\,N(d_2 + \sigma\sqrt T) = e^{rT}N(d_1).
+\]
+
+\emph{4. Risultato.}
+\[
+  C(0, S_0) = e^{-rT}\bigl[S_0 e^{rT}N(d_1) - E\,N(d_2)\bigr]
+  = S_0 N(d_1) - E e^{-rT}N(d_2),
+\]
+che è la formula di Black--Scholes con $t = 0$. Si noti l'interpretazione
+di $N(d_2)$: è la probabilità neutrale al rischio che la call finisca
+\emph{in the money}, $\Prob(S(T) > E)$.
+\end{approfondimento}
+
+% =====================================================================
+\sezioneapprofondimento{sec:binomiale-n}{Il modello binomiale a più periodi}
+% =====================================================================
+
+Le slide presentano solo il modello binomiale a un periodo. Qui lo
+estendiamo a più periodi e
+mostriamo che, quando il numero di periodi tende a infinito, il prezzo
+binomiale tende al prezzo di Black--Scholes: i due modelli non sono
+teorie diverse, ma lo stesso ragionamento (copertura e non arbitraggio)
+in tempo discreto e in tempo continuo.
+
+\subsection{L'albero a più periodi}
+
+Dividiamo l'intervallo $[0, T]$ in $n$ periodi di uguale ampiezza
+$\Delta t = T/n$. In ogni periodo, indipendentemente dagli altri, il
+prezzo del sottostante viene moltiplicato per $u$ (salita) o per $d$
+(discesa), sempre con gli stessi $u > d$; il tasso privo di rischio sul
+singolo periodo è $i$, e in ogni periodo vale la condizione di non
+arbitraggio $d < 1 + i < u$.
+
+Dopo $j$ periodi, con $k$ salite e $j - k$ discese, il prezzo è
+\[
+  S_{j,k} = S\,u^k d^{\,j-k}, \qquad k = 0, 1, \dots, j .
+\]
+Poiché $ud = du$, l'ordine delle salite e delle discese non conta:
+l'albero è \emph{ricombinante}. Dopo $j$ periodi ci sono solo $j + 1$
+nodi, anche se i percorsi possibili sono $2^j$.
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[x=2.9cm,y=0.95cm,
+  nodo/.style={draw=blu!70!black, fill=blu!6, rounded corners=2pt, minimum width=1.25cm, minimum height=0.62cm, font=\small},
+  freccia/.style={-{Stealth[length=1.8mm]}, grigio}]
+  \node[nodo] (n00) at (0,0) {$S$};
+  \node[nodo] (n11) at (1,1) {$Su$};
+  \node[nodo] (n10) at (1,-1) {$Sd$};
+  \node[nodo] (n22) at (2,2) {$Su^2$};
+  \node[nodo] (n21) at (2,0) {$Sud$};
+  \node[nodo] (n20) at (2,-2) {$Sd^2$};
+  \node[nodo] (n33) at (3,3) {$Su^3$};
+  \node[nodo] (n32) at (3,1) {$Su^2d$};
+  \node[nodo] (n31) at (3,-1) {$Sud^2$};
+  \node[nodo] (n30) at (3,-3) {$Sd^3$};
+  \foreach \a/\b in {n00/n11,n11/n22,n10/n21,n22/n33,n21/n32,n20/n31}
+    \draw[freccia] (\a) -- node[above left, font=\scriptsize] {$p_u$} (\b);
+  \foreach \a/\b in {n00/n10,n11/n21,n10/n20,n22/n32,n21/n31,n20/n30}
+    \draw[freccia] (\a) -- node[below left, font=\scriptsize] {$p_d$} (\b);
+  \foreach \x/\l in {0/{t_0 = 0},1/{t_1},2/{t_2},3/{t_3 = T}}
+    \node[font=\small, grigio] at (\x,-3.9) {$\l$};
+\end{tikzpicture}
+\caption{Albero binomiale ricombinante a tre periodi. Ogni nodo è un
+modello a un periodo; sui rami sono indicate le probabilità neutrali al
+rischio.}
+\label{fig:albero-n}
+\end{figure}
+
+\subsection{Valutazione per induzione all'indietro}
+
+Indichiamo con $D_{j,k}$ il prezzo del derivato nel nodo $(j, k)$. A
+scadenza il prezzo è il payoff. Ogni nodo intermedio, insieme ai due
+nodi che lo seguono, è esattamente un modello binomiale a un periodo:
+lì vale la formula già dimostrata, con le stesse $p_u$ e $p_d$. Si
+procede quindi \emph{all'indietro}, dalla scadenza fino alla radice.
+
+\begin{formula}[Induzione all'indietro sull'albero]
+\[
+  D_{n,k} = \Payoff\bigl(S u^k d^{\,n-k}\bigr), \qquad
+  D_{j,k} = \frac{p_u D_{j+1,k+1} + p_d D_{j+1,k}}{1 + i},
+  \quad j = n-1, \dots, 0,
+\]
+\[
+  p_u = \frac{1 + i - d}{u - d}, \qquad p_d = \frac{u - (1 + i)}{u - d};
+  \qquad \text{il prezzo oggi è } D_{0,0}.
+\]
+\end{formula}
+
+Il portafoglio di copertura va ricalcolato in ogni nodo:
+$\Delta_{j,k} = (D_{j+1,k+1} - D_{j+1,k})/(S_{j+1,k+1} - S_{j+1,k})$
+cambia da nodo a nodo. È la versione discreta della copertura dinamica
+del modello di Black--Scholes, dove $\Delta = \partial D/\partial S$
+viene aggiornato in continuo.
+
+\begin{esempio}[call a due periodi]
+Riprendiamo i dati del modello a un periodo: $S = 100$, $u = 1{,}2$,
+$d = 0{,}9$, $i = 0{,}0425$ per periodo, $E = 80$, quindi
+$p_u = 0{,}475$ e $p_d = 0{,}525$. Ora però i periodi sono due.
+
+\emph{Scadenza.} I prezzi possibili sono $Su^2 = 144$, $Sud = 108$ e
+$Sd^2 = 81$, con payoff $64$, $28$ e $1$.
+
+\emph{Primo periodo.}
+\begin{align*}
+  D_{1,1} &= \frac{0{,}475\cdot 64 + 0{,}525\cdot 28}{1{,}0425}
+           = \frac{45{,}1}{1{,}0425} \approx \BNVu,\\
+  D_{1,0} &= \frac{0{,}475\cdot 28 + 0{,}525\cdot 1}{1{,}0425}
+           = \frac{13{,}825}{1{,}0425} \approx \BNVd .
+\end{align*}
+\emph{Oggi.}
+\[
+  D_{0,0} = \frac{0{,}475\cdot \BNVu + 0{,}525\cdot \BNVd}{1{,}0425}
+          \approx \BNVzero .
+\]
+Controllo: nei due nodi intermedi entrambi i successori sono sopra lo
+strike, quindi la call sarà esercitata con certezza e vale
+$S_{1,k} - E/(1 + i)$, cioè $120 - 76{,}7386 = 43{,}2614$ e
+$90 - 76{,}7386 = 13{,}2614$, come trovato. Il prezzo è maggiore dei
+$23{,}26$ del caso a un periodo perché la scadenza è più lontana: il
+sottostante ha più tempo per salire.
+\end{esempio}
+
+\subsection{La formula chiusa}
+
+Sotto la misura neutrale al rischio il numero di salite in $n$ periodi
+ha distribuzione binomiale: la probabilità di raggiungere il nodo
+finale con $k$ salite è $\binom{n}{k}p_u^k p_d^{\,n-k}$, perché i
+percorsi che ci arrivano sono $\binom{n}{k}$ e ciascuno ha probabilità
+$p_u^k p_d^{\,n-k}$. Svolgendo l'induzione all'indietro si ottiene:
+
+\begin{formula}[Prezzo nel modello binomiale a $n$ periodi]
+\[
+  D = \frac{1}{(1 + i)^n}\sum_{k=0}^{n}\binom{n}{k}\,p_u^k\,p_d^{\,n-k}\,
+      \Payoff\bigl(S u^k d^{\,n-k}\bigr)
+    = \frac{1}{(1 + i)^n}\,\Ex^P\bigl[\Payoff(S(T))\bigr].
+\]
+\end{formula}
+
+È di nuovo il \emph{valore atteso scontato del payoff} sotto la misura
+neutrale al rischio, come nel modello di Black--Scholes. Le probabilità
+reali $q_u$, $q_d$ (e quindi il drift) non compaiono. Nell'esempio:
+\[
+  D = \frac{0{,}475^2\cdot 64 + 2\cdot 0{,}475\cdot 0{,}525\cdot 28
+      + 0{,}525^2\cdot 1}{1{,}0425^2}
+    = \frac{28{,}6806}{1{,}0868} \approx \BNVzero .
+\]
+
+\subsection{Dal modello binomiale a Black--Scholes}
+
+\subsubsection{La scelta dei parametri}
+
+Per collegare l'albero al moto browniano geometrico si sceglie
+$\Delta t = T/n$ e si fissano $u$, $d$ e il tasso in funzione di
+$\sigma$ e $r$ (parametrizzazione di \emph{Cox--Ross--Rubinstein}):
+
+\begin{formula}[Parametri di Cox--Ross--Rubinstein]
+\[
+  u = e^{\sigma\sqrt{\Delta t}}, \qquad d = \frac1u = e^{-\sigma\sqrt{\Delta t}},
+  \qquad 1 + i = e^{r\Delta t},
+  \qquad p_u = \frac{e^{r\Delta t} - d}{u - d} .
+\]
+Allora $(1 + i)^n = e^{rT}$ e, per $n \to \infty$, il prezzo binomiale
+tende al prezzo di Black--Scholes.
+\end{formula}
+
+Il fattore di sconto diventa quello continuo, $(1 + i)^{-n} = e^{-rT}$.
+La condizione di non arbitraggio $d < e^{r\Delta t} < u$ equivale a
+$|r|\sqrt{\Delta t} < \sigma$, che vale non appena $n$ è abbastanza
+grande.
+
+\subsubsection{Perché il limite è Black--Scholes}
+
+Il rendimento logaritmico a scadenza è la somma degli $n$ rendimenti dei
+singoli periodi:
+\[
+  \ln\frac{S(T)}{S} = \sum_{k=1}^{n} X_k, \qquad
+  X_k = \begin{cases} +\sigma\sqrt{\Delta t} & \text{con probabilità } p_u,\\
+                      -\sigma\sqrt{\Delta t} & \text{con probabilità } p_d,\end{cases}
+\]
+con le $X_k$ indipendenti e identicamente distribuite. Calcoliamone
+media e varianza per $\Delta t$ piccolo. Con gli sviluppi di Taylor
+\begin{gather*}
+  u = 1 + \sigma\sqrt{\Delta t} + \tfrac12\sigma^2\Delta t + O(\Delta t^{3/2}),
+  \qquad
+  d = 1 - \sigma\sqrt{\Delta t} + \tfrac12\sigma^2\Delta t + O(\Delta t^{3/2}),\\
+  e^{r\Delta t} = 1 + r\Delta t + O(\Delta t^2),
+\end{gather*}
+si ha $u - d = 2\sigma\sqrt{\Delta t} + O(\Delta t^{3/2})$ e
+$e^{r\Delta t} - d = \sigma\sqrt{\Delta t} + (r - \tfrac12\sigma^2)\Delta t
++ O(\Delta t^{3/2})$, quindi
+\[
+  p_u = \frac12 + \frac{r - \frac12\sigma^2}{2\sigma}\sqrt{\Delta t} + O(\Delta t).
+\]
+Di conseguenza
+\[
+  \Ex^P[X_k] = \sigma\sqrt{\Delta t}\,(p_u - p_d) = \sigma\sqrt{\Delta t}\,(2p_u - 1)
+  = \Bigl(r - \tfrac12\sigma^2\Bigr)\Delta t + O(\Delta t^{3/2}),
+\]
+\[
+  \Var(X_k) = \sigma^2\Delta t - \bigl(\Ex^P[X_k]\bigr)^2 = \sigma^2\Delta t + O(\Delta t^2).
+\]
+Sommando gli $n = T/\Delta t$ termini indipendenti:
+\[
+  \Ex^P\Bigl[\ln\frac{S(T)}{S}\Bigr] \to \Bigl(r - \tfrac12\sigma^2\Bigr)T,
+  \qquad
+  \Var\Bigl(\ln\frac{S(T)}{S}\Bigr) \to \sigma^2 T .
+\]
+Per il teorema del limite centrale la somma è, al limite, normale:
+\[
+  \ln\frac{S(T)}{S} \;\xrightarrow{\ n\to\infty\ }\;
+  \Norm\Bigl(\bigl(r - \tfrac12\sigma^2\bigr)T,\ \sigma\sqrt T\Bigr),
+\]
+che è esattamente la distribuzione del rendimento logaritmico nel moto
+browniano geometrico \emph{neutrale al rischio}
+$\dd S = rS\,\dd t + \sigma S\,\dd W$ (\cref{cap:probabilita}). Il prezzo
+binomiale è il valore atteso scontato del payoff, e quindi tende a
+$e^{-rT}\Ex[\Payoff(S(T))]$ calcolato con la distribuzione lognormale:
+cioè al prezzo di Black--Scholes. È la stessa idea della random walk
+riscalata che converge al moto browniano (principio di Donsker,
+\cref{cap:probabilita}).
+
+\begin{osservazione}
+Anche la copertura converge: il rapporto
+$\Delta = (D_u - D_d)/(Su - Sd)$ del modello binomiale è un rapporto
+incrementale che, per $\Delta t \to 0$, tende alla derivata
+$\partial D/\partial S$, l'hedge ratio di Black--Scholes.
+\end{osservazione}
+
+\subsubsection{Verifica numerica}
+
+Call con $S = E = 100$, $T = 1$, $r = 0{,}05$, $\sigma = 0{,}3$, valutata
+con l'albero di Cox--Ross--Rubinstein per diversi $n$ (valori di $n$
+pari):
+\nopagebreak
+\begin{center}
+\small
+\input{figure/tab-binomiale-convergenza}
+\end{center}
+La colonna $n \times \text{errore}$ è circa costante: l'errore decresce
+come $1/n$. È una convergenza molto più rapida di quella del metodo
+Monte Carlo ($1/\sqrt{N_{MC}}$, \cref{sec:montecarlo}).
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap3-binomiale-convergenza}
+  \caption{Prezzo binomiale della call al crescere del numero di periodi
+  (stessi dati della tabella). La convergenza al prezzo di
+  Black--Scholes (linea tratteggiata) è oscillante: per $n$ dispari il
+  prezzo sta sopra, per $n$ pari sotto. L'oscillazione dipende da dove
+  cade lo strike rispetto ai nodi finali, perché il payoff non è
+  derivabile in $S = E$: è lo stesso fenomeno che nelle differenze
+  finite suggerisce di mettere lo strike su un nodo (\cref{cap:differenze-finite}).}
+\end{figure}
+
+\subsection{Opzioni americane sull'albero}
+
+L'albero si presta molto bene alle opzioni americane. In ogni nodo il
+possessore può scegliere fra continuare (valore calcolato
+all'indietro) ed esercitare (payoff). Basta quindi modificare
+l'induzione all'indietro:
+
+\begin{formula}[Opzione americana sull'albero binomiale]
+\[
+  D_{j,k} = \max\left(\frac{p_u D_{j+1,k+1} + p_d D_{j+1,k}}{1 + i},\ 
+            \Payoff\bigl(S_{j,k}\bigr)\right).
+\]
+\end{formula}
+
+È esattamente la regola usata con le differenze finite per le opzioni
+bermuda e americane (\cref{cap:complementi}): dopo ogni passo
+all'indietro si prende il massimo fra il valore di continuazione e il
+payoff. Sull'albero le date di esercizio sono i tempi $t_j$, e al
+crescere di $n$ l'opzione bermuda così ottenuta approssima l'americana.
+
+\begin{esempio}[put americana]
+Put con $S = E = 100$, $T = 1$, $r = 0{,}05$, $\sigma = 0{,}3$, $q = 0$,
+albero con $n = 2000$ periodi:
+\begin{itemize}
+  \item put europea: $\BNputeu$ (formula di Black--Scholes: $\BNputeuBS$);
+  \item put americana: $\BNputam$;
+  \item put americana con le differenze finite implicite del
+        \cref{cap:complementi} ($N_S = 401$, $N_t = 1001$): $\BNputfd$.
+\end{itemize}
+I due metodi numerici concordano. La differenza fra americana ed
+europea, circa $0{,}52$, è il valore del diritto di esercitare in
+anticipo.
+\end{esempio}
+
+% =====================================================================
+\section{Il metodo Monte Carlo}
+% =====================================================================
+\label{sec:montecarlo}
+
+\subsection{Lo stimatore}
+
+La formula \eqref{eq:call-attesa} suggerisce di approssimare il valore
+atteso con una \emph{simulazione Monte Carlo}. Scriviamo
+\[
+  C(0, S(0)) = e^{-rT}\,\Ex[g(Z)], \qquad
+  g(Z) = \max\bigl(S(0)\,e^{(r - \sigma^2/2)T + \sigma\sqrt T Z} - E,\ 0\bigr),
+  \quad Z \sim \Norm(0,1).
+\]
+Scegliamo un numero grande $N_{MC}$ e generiamo $N_{MC}$ realizzazioni
+indipendenti $Z_1, \dots, Z_{N_{MC}}$ della normale standard (un campione
+di dimensione $N_{MC}$), con un generatore di numeri casuali (in Octave
+\texttt{randn}, in R \texttt{rnorm}). Calcoliamo $g(Z_1), \dots,
+g(Z_{N_{MC}})$ e approssimiamo il valore atteso con la media campionaria,
+stimatore corretto (non distorto):
+
+\begin{formula}[Stima Monte Carlo del prezzo]
+\[
+  \Ex[g(Z)] \approx \frac{1}{N_{MC}}\sum_{i=1}^{N_{MC}} g(Z_i)
+  \qquad\Longrightarrow\qquad
+  C_{MC}(0, S(0)) = e^{-rT}\,\frac{1}{N_{MC}}\sum_{i=1}^{N_{MC}} g(Z_i).
+\]
+\end{formula}
+
+È un valore approssimato, che tende al vero prezzo $C(0, S(0))$ per
+$N_{MC} \to \infty$ (per la legge dei grandi numeri). Non potendo fare
+infinite simulazioni, si commette un errore
+\[
+  \text{Error} = \bigl|C_{MC}(0, S(0)) - C(0, S(0))\bigr| .
+\]
+
+\subsection{L'errore Monte Carlo}
+
+Quanto velocemente l'errore tende a zero? Purtroppo molto lentamente.
+Euristicamente
+\[
+  \text{Error} \approx C\,e^{-rT}\frac{\sd(g)}{\sqrt{N_{MC}}},
+\]
+con $\sd(g)$ la deviazione standard di $g(Z)$ e $C$ una costante. Più
+precisamente, per ogni $\alpha > 0$:
+
+\begin{formula}[Errore Monte Carlo]
+\[
+  \Prob\!\left(\text{Error} \le e^{-rT}\frac{\sd(g)}{\sqrt{N_{MC}}}\,\alpha\right)
+  \approx 2N(\alpha) - 1 .
+\]
+L'errore decresce come $1/\sqrt{N_{MC}}$.
+\end{formula}
+
+\begin{approfondimento}[da dove viene la formula: il teorema del limite centrale]
+Le $g(Z_i)$ sono i.i.d. con media $\Ex[g]$ e deviazione standard
+$\sd(g)$. Per il teorema del limite centrale la media campionaria
+$\bar g$ è approssimativamente normale con media $\Ex[g]$ e deviazione
+standard $\sd(g)/\sqrt{N_{MC}}$. Quindi
+$\bigl(\bar g - \Ex[g]\bigr)\sqrt{N_{MC}}/\sd(g) \approx \Norm(0,1)$ e
+\[
+  \Prob\!\left(|\bar g - \Ex[g]| \le \alpha\frac{\sd(g)}{\sqrt{N_{MC}}}\right)
+  \approx N(\alpha) - N(-\alpha) = 2N(\alpha) - 1 .
+\]
+Moltiplicando per $e^{-rT}$ si ottiene la formula. Con $\alpha = 1{,}96$
+la probabilità è circa $0{,}95$: l'intervallo
+$C_{MC} \pm 1{,}96\,e^{-rT}\sd(g)/\sqrt{N_{MC}}$ è un intervallo di
+confidenza al 95\% per il prezzo. In pratica $\sd(g)$ è ignota e si
+stima con la deviazione standard campionaria dei $g(Z_i)$.
+\end{approfondimento}
+
+Non è una buona convergenza. Con $N_{MC} = 10\,000$ si divide per
+$\sqrt{10\,000} = 100$; con $N_{MC} = 40\,000$ per
+$\sqrt{40\,000} = 200$, e l'errore si dimezza circa. \emph{Per dimezzare
+l'errore bisogna quadruplicare le simulazioni.} Un rimedio è ridurre
+$\sd(g)$ con tecniche di riduzione della varianza, che secondo le slide
+vanno oltre lo scopo del corso (le due più semplici sono presentate
+nella \cref{sec:riduzione-varianza}).
+
+\begin{esempio}[Monte Carlo per una call]
+$S(0) = 100$, $E = 100$, $T = 1$, $r = 0{,}05$, $\sigma = 0{,}3$; il
+prezzo esatto (formula di Black--Scholes) è $14{,}2313$.
+\begin{center}
+\small
+\input{figure/tab-mc-call}
+\end{center}
+Moltiplicando $N_{MC}$ per $100$, l'errore standard si divide per $10$.
+\end{esempio}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.85\linewidth]{cap3-mc-convergenza}\\[2mm]
+  \includegraphics[width=0.65\linewidth]{cap3-mc-errore}
+  \caption{In alto: stima Monte Carlo al crescere di $N_{MC}$ con
+  l'intervallo di confidenza al 95\%, che si stringe attorno al prezzo
+  esatto. In basso: errore medio assoluto (su $200$ ripetizioni) in
+  scala doppio-logaritmica; la pendenza $-1/2$ corrisponde alla
+  convergenza $1/\sqrt{N_{MC}}$.}
+\end{figure}
+
+\subsection{Vantaggi del metodo Monte Carlo}
+
+Nonostante la convergenza lenta, il metodo è molto usato in finanza
+perché:
+\begin{itemize}
+  \item è \emph{semplice} da implementare: basta estrarre numeri da una
+        normale e fare semplici operazioni algebriche, senza risolvere
+        equazioni differenziali né calcolare integrali analiticamente;
+  \item è \emph{flessibile}: si applica a molti contratti derivati, ed è
+        molto utile per le opzioni su più sottostanti (per esempio le
+        \emph{basket option}, \cref{cap:basket}), perché si simulano
+        facilmente tutti i sottostanti alla scadenza.
+\end{itemize}
+
+\sottosezioneapprofondimento{sec:riduzione-varianza}{La riduzione della varianza}
+
+Le slide citano le tecniche di riduzione della varianza come ``oltre lo
+scopo del corso''. Questa sottosezione ne presenta le due più semplici,
+con un esempio numerico.
+
+L'errore Monte Carlo è circa $e^{-rT}\sd(g)/\sqrt{N_{MC}}$. Invece di
+aumentare $N_{MC}$ (costoso: per dimezzare l'errore serve il quadruplo
+delle simulazioni) si può costruire un altro stimatore, con lo stesso
+valore atteso ma con deviazione standard più piccola.
+
+\subsubsection{Variabili antitetiche}
+
+Se $Z \sim \Norm(0,1)$, anche $-Z \sim \Norm(0,1)$. Si generano
+$M = N_{MC}/2$ valori $Z_1, \dots, Z_M$ e si usa ciascuno due volte:
+\[
+  C_{A} = e^{-rT}\frac{1}{M}\sum_{i=1}^{M}\frac{g(Z_i) + g(-Z_i)}{2} .
+\]
+Il numero di payoff calcolati è lo stesso ($2M = N_{MC}$) e lo stimatore
+resta non distorto. La varianza di ciascuna coppia è
+\[
+  \Var\Bigl(\frac{g(Z) + g(-Z)}{2}\Bigr)
+  = \frac{\Var(g) + \Cov\bigl(g(Z), g(-Z)\bigr)}{2},
+\]
+quindi, a parità di payoff calcolati, la varianza dello stimatore è
+\[
+  \frac{\Var(g) + \Cov\bigl(g(Z), g(-Z)\bigr)}{N_{MC}}
+  \quad\text{invece di}\quad \frac{\Var(g)}{N_{MC}} .
+\]
+Per una call $g$ è crescente in $Z$: se $Z$ è grande,
+$-Z$ è piccolo, quindi $g(Z)$ e $g(-Z)$ sono correlati
+\emph{negativamente}, la covarianza è negativa e la varianza si riduce.
+
+\subsubsection{Variabile di controllo}
+
+Si sceglie una variabile $X$, correlata con il payoff, di cui si conosce
+\emph{esattamente} il valore atteso. Per una call la scelta naturale è
+$X = S(T)$: sotto la misura neutrale al rischio
+$\Ex[S(T)] = S(0)e^{rT}$ (il prezzo scontato è una martingala). Per ogni
+costante $c$, lo stimatore
+\[
+  e^{-rT}\frac{1}{N_{MC}}\sum_{i=1}^{N_{MC}}\Bigl(g(Z_i) - c\bigl(X_i - \Ex[X]\bigr)\Bigr)
+\]
+è non distorto, perché il termine aggiunto ha media nulla. La sua
+varianza, per ogni simulazione, è
+$\Var(g) - 2c\Cov(g, X) + c^2\Var(X)$, minima per
+
+\begin{formula}[Variabile di controllo]
+\[
+  c^* = \frac{\Cov(g, X)}{\Var(X)}, \qquad
+  \Var\bigl(g - c^*(X - \Ex[X])\bigr) = \bigl(1 - \Corr(g, X)^2\bigr)\Var(g).
+\]
+\end{formula}
+
+Più la variabile di controllo è correlata con il payoff, maggiore è il
+guadagno. In pratica $c^*$ si stima con la covarianza e la varianza
+campionarie.
+
+\begin{esempio}[confronto a parità di simulazioni]
+Call con $S(0) = E = 100$, $T = 1$, $r = 0{,}05$, $\sigma = 0{,}3$ e
+$N_{MC} = 10\,000$ payoff calcolati per ciascun metodo (per le antitetiche
+$5000$ coppie). La ``varianza relativa'' è il rapporto fra la varianza
+dello stimatore e quella del Monte Carlo semplice.
+\begin{center}
+\small
+\input{figure/tab-varianza}
+\end{center}
+Per la variabile di controllo la correlazione fra $g$ e $S(T)$ è
+$\VRrho$ e $c^* \approx \VRc$ ($g$ è il payoff non scontato, come
+nella formula; il valore teorico è circa $0{,}68$): la varianza si
+riduce a una frazione $1 - \VRrho^2 \approx \VRrhoq$ di quella
+originale, come previsto dalla formula. Ottenere la stessa precisione con il Monte Carlo semplice
+richiederebbe circa $7$ volte più simulazioni. Le variabili
+antitetiche danno un guadagno minore, ma non richiedono di conoscere
+alcun valore atteso.
+\end{esempio}
+
+% =====================================================================
+\section{Il modello di Black--Scholes con dividendi continui}
+\label{sec:dividendi}
+% =====================================================================
+
+\subsection{La dinamica}
+
+Rilassiamo l'ipotesi che il sottostante non paghi dividendi: supponiamo
+che paghi un dividendo continuo con \emph{tasso} (rendimento da
+dividendo) costante $q$, cioè che nell'intervallo $[t, t + \dd t)$ il
+dividendo pagato per azione sia $qS(t)\,\dd t$. Si può dimostrare che,
+sotto la misura neutrale al rischio, la dinamica
+$\dd S = rS\,\dd t + \sigma S\,\dd W$ va sostituita da
+
+\begin{formula}[Dinamica neutrale al rischio con dividendi]
+\[
+  \dd S(t) = (r - q)\,S(t)\,\dd t + \sigma S(t)\,\dd W(t).
+\]
+\end{formula}
+
+Giustificazione: sotto la misura martingala equivalente il rendimento
+\emph{totale} del sottostante deve essere $r$. Secondo l'equazione, il
+rendimento dovuto alle variazioni di prezzo è $r - q$; il sottostante
+paga anche dividendi al tasso $q$, e il totale è $r - q + q = r$.
+
+\begin{osservazione}
+Le slide parlano di ``dividendo continuo costante $q$ per azione'': più
+precisamente $q$ è un \emph{tasso} (un rendimento percentuale), e il
+dividendo in euro per azione nell'intervallo $\dd t$ è $qS\,\dd t$,
+proporzionale al prezzo.
+\end{osservazione}
+
+\subsection{Prezzo, PDE e formule}
+
+Tutto funziona come prima e il payoff non cambia.
+\begin{itemize}
+  \item \emph{Valore atteso scontato:}
+        $D(t, S) = e^{-r(T-t)}\,\Ex[\Payoff(S(T))]$, con
+        \[
+          S(T) = S(t)\,e^{(r - q - \sigma^2/2)(T - t) + \sigma(W(T) - W(t))}.
+        \]
+        Lo sconto resta al tasso $r$.
+  \item \emph{PDE:} il coefficiente del termine in
+        $\partial D/\partial S$ diventa $r - q$.
+\end{itemize}
+
+\begin{formula}[Problema di Black--Scholes con dividendi]
+\[
+  \begin{cases}
+    \dfrac{\partial D}{\partial t} + (r - q)S\dfrac{\partial D}{\partial S}
+    + \dfrac12\sigma^2 S^2\dfrac{\partial^2 D}{\partial S^2} - rD = 0, & t < T,\\[3mm]
+    D(T, S) = \Payoff(S).
+  \end{cases}
+\]
+\end{formula}
+
+Per le vanilla esiste ancora una soluzione analitica:
+
+\begin{formula}[Formula di Black--Scholes con dividendi]
+\begin{gather*}
+  C(t, S) = S e^{-q(T-t)}N(d_1) - E e^{-r(T-t)}N(d_2),\\
+  P(t, S) = E e^{-r(T-t)}N(-d_2) - S e^{-q(T-t)}N(-d_1),\\[1mm]
+  d_1 = \frac{\ln\dfrac{S}{E} + \Bigl(r - q + \dfrac12\sigma^2\Bigr)(T - t)}{\sigma\sqrt{T - t}},\\
+  d_2 = d_1 - \sigma\sqrt{T - t}
+      = \frac{\ln\dfrac{S}{E} + \Bigl(r - q - \dfrac12\sigma^2\Bigr)(T - t)}{\sigma\sqrt{T - t}}.
+\end{gather*}
+\end{formula}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.65\linewidth]{cap3-dividendi}
+  \caption{Prezzo della call ($E = 100$, $T = 1$, $r = 0{,}05$,
+  $\sigma = 0{,}3$) per diversi tassi di dividendo: i dividendi
+  abbassano il prezzo della call, perché il prezzo del sottostante cresce
+  più lentamente (drift $r - q$).}
+\end{figure}
+
+\subsection{Comportamento agli estremi (condizioni al contorno)}
+
+$S$ varia in $[0, +\infty)$. Qual è il prezzo dell'opzione per $S = 0$ e
+per $S \to +\infty$? Queste informazioni serviranno come condizioni al
+contorno nel metodo delle differenze finite.
+
+\paragraph{Call.}
+\begin{itemize}
+  \item $S = 0$: se in $t$ il prezzo è nullo, resta nullo fino a $T$ (nel
+        moto browniano geometrico $0$ è assorbente), quindi la call non
+        sarà esercitata: $C(t, 0) = 0$.
+  \item $S \to +\infty$: $d_1, d_2 \to +\infty$ e $N(d_1), N(d_2) \to 1$,
+        quindi $C(t, S) \approx S e^{-q(T-t)} - E e^{-r(T-t)}$.
+\end{itemize}
+
+\paragraph{Put.}
+\begin{itemize}
+  \item $S = 0$: $d_1, d_2 \to -\infty$ (per il logaritmo), quindi
+        $-d_1, -d_2 \to +\infty$ e $N(-d_1), N(-d_2) \to 1$:
+        $P(t, 0) = E e^{-r(T-t)}$.
+  \item $S \to +\infty$: la put non sarà esercitata, $P(t, S) \approx 0$.
+\end{itemize}
+
+\begin{formula}[Condizioni al contorno]
+\begin{align*}
+  &\text{call:} && C(t, 0) = 0, && C(t, S) \underset{S\to\infty}{\approx} S e^{-q(T-t)} - E e^{-r(T-t)};\\
+  &\text{put:}  && P(t, 0) = E e^{-r(T-t)}, && P(t, S) \underset{S\to\infty}{\approx} 0 .
+\end{align*}
+\end{formula}
+
+% =====================================================================
+\sezioneapprofondimento{sec:greche}{Le greche}
+% =====================================================================
+
+Le slide usano la derivata $\Delta = \partial D/\partial S$ (l'hedge
+ratio) e, nel \cref{cap:complementi}, la derivata rispetto a $\sigma$
+(il Vega). Questa sezione, che non è nelle slide, completa il quadro:
+le derivate del prezzo rispetto ai parametri si chiamano \emph{greche}
+e misurano come cambia il prezzo quando cambia uno dei suoi ingredienti.
+Sono lo strumento con cui, in pratica, si gestisce il rischio di un
+portafoglio di opzioni.
+
+\subsection{Definizioni}
+
+Per un derivato di prezzo $D(t, S)$, con $\tau = T - t$:
+
+\begin{formula}[Le greche]
+\[
+  \Delta = \pd{D}{S}, \qquad
+  \Gamma = \pdd{D}{S}, \qquad
+  \Theta = \pd{D}{t}, \qquad
+  \text{Vega} = \pd{D}{\sigma}, \qquad
+  \rho = \pd{D}{r} .
+\]
+\end{formula}
+
+\begin{itemize}
+  \item $\Delta$: sensibilità al prezzo del sottostante; è il numero di
+        unità del sottostante da vendere allo scoperto per coprire un
+        derivato posseduto (o da comprare per coprirne uno venduto).
+  \item $\Gamma$: quanto cambia $\Delta$ quando cambia $S$, cioè quanto
+        spesso e quanto bisogna ribilanciare la copertura.
+  \item $\Theta$: variazione del prezzo al passare del tempo, a parità di
+        tutto il resto (\emph{time decay}). Attenzione: è la derivata
+        rispetto al tempo di calendario $t$, quindi
+        $\Theta = -\partial D/\partial\tau$.
+  \item Vega: sensibilità alla volatilità (\cref{sec:prezzo-sigma}).
+  \item $\rho$: sensibilità al tasso privo di rischio.
+\end{itemize}
+
+\subsection{Le formule per call e put}
+
+Con $d_1$, $d_2$ della formula di Black--Scholes con dividendi e
+$n(x) = e^{-x^2/2}/\sqrt{2\pi}$ la densità normale standard:
+
+\begin{formula}[Greche di Black--Scholes (con dividendo continuo $q$)]
+\begin{align*}
+  \Delta_C &= e^{-q\tau}N(d_1), &
+  \Delta_P &= -e^{-q\tau}N(-d_1),\\
+  \Gamma_C = \Gamma_P &= \frac{e^{-q\tau}\,n(d_1)}{S\sigma\sqrt\tau}, &
+  \text{Vega}_C = \text{Vega}_P &= S e^{-q\tau}\,n(d_1)\sqrt\tau,\\
+  \rho_C &= E\tau e^{-r\tau}N(d_2), &
+  \rho_P &= -E\tau e^{-r\tau}N(-d_2),
+\end{align*}
+\begin{align*}
+  \Theta_C &= -\frac{S e^{-q\tau}n(d_1)\sigma}{2\sqrt\tau} + qSe^{-q\tau}N(d_1) - rEe^{-r\tau}N(d_2),\\
+  \Theta_P &= -\frac{S e^{-q\tau}n(d_1)\sigma}{2\sqrt\tau} - qSe^{-q\tau}N(-d_1) + rEe^{-r\tau}N(-d_2).
+\end{align*}
+\end{formula}
+
+\subsection{Le dimostrazioni}
+
+Tutte le derivate si calcolano con la regola della catena, usando
+$N'(x) = n(x)$ e una sola identità, che conviene dimostrare a parte.
+
+\begin{lemma}
+\[
+  S e^{-q\tau}\,n(d_1) = E e^{-r\tau}\,n(d_2).
+\]
+\end{lemma}
+
+\begin{proof}
+$\dfrac{n(d_2)}{n(d_1)} = e^{(d_1^2 - d_2^2)/2} = e^{(d_1 - d_2)(d_1 + d_2)/2}$.
+Con $d_1 - d_2 = \sigma\sqrt\tau$ e $d_1 + d_2 = 2d_1 - \sigma\sqrt\tau$,
+\[
+  \frac{(d_1 - d_2)(d_1 + d_2)}{2} = \sigma\sqrt\tau\,d_1 - \frac{\sigma^2\tau}{2}
+  = \ln\frac{S}{E} + \Bigl(r - q + \frac{\sigma^2}{2}\Bigr)\tau - \frac{\sigma^2\tau}{2}
+  = \ln\frac{S}{E} + (r - q)\tau .
+\]
+Quindi $n(d_2)/n(d_1) = \dfrac{S}{E}e^{(r-q)\tau}$, cioè
+$E e^{-r\tau}n(d_2) = S e^{-q\tau}n(d_1)$.
+\end{proof}
+
+Il lemma dice che, derivando la formula della call, i termini che
+nascono dalle derivate di $d_1$ e di $d_2$ si compensano quando queste
+derivate sono uguali. Vediamo i casi.
+
+\paragraph{Delta.} Poiché $\partial d_1/\partial S = \partial d_2/\partial S
+= 1/(S\sigma\sqrt\tau)$,
+\[
+  \pd{C}{S} = e^{-q\tau}N(d_1)
+  + \underbrace{\Bigl(Se^{-q\tau}n(d_1) - Ee^{-r\tau}n(d_2)\Bigr)}_{=\,0 \text{ per il lemma}}
+    \frac{1}{S\sigma\sqrt\tau}
+  = e^{-q\tau}N(d_1).
+\]
+
+\paragraph{Gamma.} Derivando $\Delta_C$:
+$\Gamma = e^{-q\tau}n(d_1)\,\partial d_1/\partial S = \dfrac{e^{-q\tau}n(d_1)}{S\sigma\sqrt\tau}$.
+
+\paragraph{Rho.} Poiché $\partial d_1/\partial r = \partial d_2/\partial r
+= \sqrt\tau/\sigma$, gli stessi termini si cancellano e resta solo la
+derivata di $e^{-r\tau}$: $\rho_C = E\tau e^{-r\tau}N(d_2)$.
+
+\paragraph{Theta.} Qui $\partial d_1/\partial\tau - \partial d_2/\partial\tau
+= \partial(\sigma\sqrt\tau)/\partial\tau = \sigma/(2\sqrt\tau)$. Derivando
+rispetto a $\tau$ e usando il lemma:
+\[
+  \pd{C}{\tau} = -qSe^{-q\tau}N(d_1) + rEe^{-r\tau}N(d_2)
+  + Se^{-q\tau}n(d_1)\frac{\sigma}{2\sqrt\tau},
+\]
+e $\Theta_C = -\partial C/\partial\tau$ dà la formula del riquadro.
+
+\paragraph{Put.} Dalla parità put-call
+$P = C - Se^{-q\tau} + Ee^{-r\tau}$ (\cref{cap:complementi}) si ottengono le
+greche della put derivando i tre termini; per esempio
+$\Delta_P = e^{-q\tau}N(d_1) - e^{-q\tau} = -e^{-q\tau}N(-d_1)$. Gamma e
+Vega sono uguali per call e put, perché $-Se^{-q\tau} + Ee^{-r\tau}$ è
+lineare in $S$ e non dipende da $\sigma$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.92\linewidth]{cap3-greche}
+  \caption{Greche di una call ($E = 100$, $r = 0{,}05$, $\sigma = 0{,}3$,
+  $q = 0$) in funzione di $S$, per tre tempi alla scadenza. Avvicinandosi
+  alla scadenza $\Delta$ tende al gradino ($0$ sotto lo strike, $1$
+  sopra), mentre $\Gamma$ e $|\Theta|$ si concentrano attorno allo
+  strike.}
+\end{figure}
+
+\subsection{L'equazione di Black--Scholes scritta con le greche}
+
+Sostituendo le definizioni nella PDE di Black--Scholes con dividendi si
+ottiene una relazione fra le greche, valida per ogni derivato europeo:
+
+\begin{formula}[PDE di Black--Scholes in termini di greche]
+\[
+  \Theta + (r - q)S\,\Delta + \frac12\sigma^2S^2\,\Gamma = rD .
+\]
+\end{formula}
+
+Ha un'interpretazione diretta. Il portafoglio coperto $\pi = D - \Delta S$
+della \cref{sec:pde-bs} varia di $\dd\pi = (\Theta + \frac12\sigma^2S^2\Gamma)\,\dd t$
+(con $q = 0$): chi ha $\Gamma > 0$ (per esempio chi possiede un'opzione)
+guadagna dai movimenti del prezzo, ma paga questo vantaggio con un
+$\Theta$ negativo, cioè con la perdita di valore dovuta al passare del
+tempo. Il non arbitraggio fissa esattamente il bilancio fra i due
+effetti.
+
+\begin{esempio}[le greche in un caso concreto]
+$S = E = 100$, $T - t = 1$, $r = 0{,}05$, $q = 0{,}02$, $\sigma = 0{,}3$:
+\begin{center}
+\small
+\input{figure/tab-greche}
+\end{center}
+Si verifica numericamente che call e put hanno lo stesso $\Gamma$ e lo
+stesso Vega, che $\Delta_C - \Delta_P = e^{-q\tau} \approx 0{,}9802$ e che
+la relazione $\Theta + (r - q)S\Delta + \frac12\sigma^2S^2\Gamma - rD$
+vale zero a meno degli errori di arrotondamento (dell'ordine di
+$\GRresiduo$). Le
+formule sono state controllate anche con derivate numeriche (rapporti
+incrementali con passo $10^{-4}$).
+\end{esempio}
+
+\subsection{La copertura delta in pratica}
+
+La derivazione dell'equazione di Black--Scholes suppone di ribilanciare
+la copertura in continuo. Che cosa succede se lo si fa solo a intervalli
+discreti? Simuliamo chi \emph{vende} una call al prezzo di
+Black--Scholes e si copre:
+\begin{enumerate}
+  \item in $t = 0$ incassa $C(0, S_0)$, compra $\Delta$ unità del
+        sottostante e deposita (o prende in prestito) la differenza al
+        tasso $r$;
+  \item a ogni data di ribilanciamento aggiorna $\Delta$ al nuovo valore
+        $\partial C/\partial S$, comprando o vendendo sottostante con il
+        conto bancario;
+  \item a scadenza liquida tutto e paga il payoff $\max(S_T - E, 0)$.
+\end{enumerate}
+\Needspace{12\baselineskip}
+Se la copertura fosse perfetta, il risultato finale (P\&L) sarebbe
+esattamente zero in ogni scenario. Simuliamo $20\,000$ traiettorie del
+sottostante con $S_0 = E = 100$, $T = 1$, $r = 0{,}05$, $\sigma = 0{,}3$ e
+un drift \emph{reale} $\mu = 0{,}10$, diverso da $r$:
+\nopagebreak
+\begin{center}
+\small
+\input{figure/tab-copertura}
+\end{center}
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.8\linewidth]{cap3-copertura}
+  \caption{Distribuzione del P\&L finale della copertura delta della
+  call venduta, con ribilanciamento mensile e giornaliero.}
+\end{figure}
+
+Tre osservazioni:
+\begin{itemize}
+  \item la media del P\&L è circa zero: il prezzo di Black--Scholes è
+        esattamente il costo della replica;
+  \item la dispersione si riduce come $1/\sqrt{n}$, dove $n$ è il numero
+        di ribilanciamenti (ultima colonna circa costante), e tende a zero
+        con il ribilanciamento continuo, come nella derivazione teorica;
+  \item il drift reale $\mu = 10\%$ non ha alcun ruolo: è la conferma
+        ``sperimentale'' del fatto che il prezzo non dipende da $\mu$.
+\end{itemize}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+Domande per l'autoverifica, scritte per questa dispensa (non sono tratte
+da prove d'esame). Le soluzioni sono nell'\cref{app:soluzioni}.
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Un'azione che non paga dividendi vale $40$; $r = 0{,}04$. Qual è
+      il prezzo future per consegna fra sei mesi?
+\item Nella derivazione della PDE di Black--Scholes, perché si sceglie
+      $\Delta = \partial D/\partial S$? Che cosa succederebbe con un
+      altro valore?
+\item Modello binomiale a un periodo: $S = 50$, $u = 1{,}1$,
+      $d = 0{,}95$, $i = 0{,}02$. Calcolare il prezzo di una put con
+      $E = 52$ e il $\Delta$ del portafoglio di copertura.
+\item Perché il drift $\mu$ non compare nel prezzo di un'opzione?
+\item Con $N_{MC} = 10\,000$ simulazioni l'errore standard Monte Carlo è
+      $0{,}2$. Quante simulazioni servono per portarlo a $0{,}05$? E con
+      una variabile di controllo con $\Corr(g, X) = 0{,}9$?
+\item Si sono vendute $1000$ call con $\Delta = 0{,}6$. Quante azioni
+      bisogna detenere per coprirsi? Perché la copertura va
+      ribilanciata, e quale greca dice quanto spesso?
+\item Come cambiano i prezzi di call e put se aumenta il tasso di
+      dividendo $q$? Perché?
+\end{enumerate}

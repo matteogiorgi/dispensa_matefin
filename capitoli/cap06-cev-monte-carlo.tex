@@ -1,0 +1,249 @@
+\chapter{Simulazione Monte Carlo del modello CEV}
+\label{cap:cev}
+
+In questo capitolo discretizziamo nel tempo il modello CEV e ne
+simuliamo le traiettorie, per poter applicare il metodo Monte Carlo
+anche quando, a differenza del moto browniano geometrico, non si conosce
+la soluzione esatta della SDE.
+
+% =====================================================================
+\section{Il modello CEV sotto la misura neutrale al rischio}
+% =====================================================================
+
+Consideriamo la dinamica del prezzo nel modello CEV (\cref{cap:complementi})
+sotto la misura neutrale al rischio:
+
+\begin{formula}[Modello CEV]
+\[
+  \dd S_t = r S_t\,\dd t + \sigma_0 S_t^{\beta}\,\dd W_t,
+  \qquad \text{volatilità istantanea } \sigma(S) = \sigma_0 S^{\beta - 1},
+\]
+\end{formula}
+dove:
+\begin{itemize}
+  \item $r$ è il tasso privo di rischio;
+  \item $\sigma_0 > 0$ è il parametro che controlla il livello della
+        volatilità;
+  \item $\beta$ controlla come la volatilità dipende dal livello di
+        $S_t$: $\beta < 1$ cattura l'effetto leva, $\beta = 1$ è il
+        modello lognormale.
+\end{itemize}
+
+% =====================================================================
+\section{La discretizzazione di Eulero--Maruyama}
+% =====================================================================
+
+Per simulare il processo dividiamo $[0, T]$ in passi di ampiezza
+$\Delta t$ e generiamo gli incrementi browniani
+\[
+  \Delta W_t \sim \Norm\bigl(0, \sqrt{\Delta t}\bigr),
+  \qquad \Delta W_t = \sqrt{\Delta t}\,Z_t,\ Z_t \sim \Norm(0,1).
+\]
+\begin{osservazione}
+La slide scrive $\Delta W_t \sim \Norm(0, \Delta t)$, usando qui il
+secondo parametro come \emph{varianza}. Con la convenzione del resto del
+corso (secondo parametro uguale alla deviazione standard) la stessa
+distribuzione si scrive $\Norm(0, \sqrt{\Delta t})$: in entrambi i casi
+la varianza dell'incremento è $\Delta t$.
+\end{osservazione}
+
+Lo schema di \emph{Eulero--Maruyama} è il metodo di Eulero esplicito
+(\cref{cap:richiami}) applicato a una SDE: si approssimano i coefficienti
+con il loro valore all'inizio del passo.
+
+\begin{formula}[Eulero--Maruyama per il CEV]
+\[
+  S_{t+\Delta t} = S_t + r S_t\,\Delta t + \sigma_0 S_t^{\beta}\sqrt{\Delta t}\,Z_t,
+  \qquad Z_t \sim \Norm(0,1)\ \text{indipendenti}.
+\]
+\end{formula}
+
+Partendo da $S_0$ e iterando sui tempi $t_0 = 0, t_1, \dots, t_n = T$ si
+ottiene una traiettoria approssimata del processo.
+
+% =====================================================================
+\section{Il problema dei prezzi negativi}
+% =====================================================================
+
+\subsection{Il problema}
+
+Con la discretizzazione di Eulero può accadere che
+\[
+  S_{t+\Delta t} < 0,
+\]
+un evento \emph{numerico}, non teorico: il modello continuo non lo
+prevede, ma emerge dall'errore di discretizzazione. Comporta problemi:
+\begin{itemize}
+  \item al passo successivo $S_{t+\Delta t}^{\beta}$ non è definito per
+        $S_{t+\Delta t} < 0$ se $\beta$ non è intero;
+  \item anche se $\beta$ è intero, un prezzo negativo non ha senso
+        economico;
+  \item la simulazione si interrompe o produce traiettorie non
+        realistiche.
+\end{itemize}
+
+\subsection{Quando accade}
+
+Lo schema dà un valore negativo quando lo shock $Z_t$ è molto negativo:
+\[
+  S_{t+\Delta t} < 0
+  \iff S_t(1 + r\Delta t) + \sigma_0 S_t^{\beta}\sqrt{\Delta t}\,Z_t < 0
+  \iff Z_t < z^* = -\frac{S_t(1 + r\Delta t)}{\sigma_0 S_t^{\beta}\sqrt{\Delta t}} .
+\]
+
+\begin{esempio}[l'esempio delle slide]
+$S_t = 100$, $r = 0{,}01$, $\sigma_0 = 0{,}3$, $\beta = 1{,}1$:
+\[
+  S_{t+\Delta t} = 100 + 0{,}01\cdot 100\,\Delta t + 0{,}3\cdot 100^{1{,}1}\sqrt{\Delta t}\,Z,
+\]
+con $0{,}3\cdot 100^{1{,}1} \approx 47{,}5$. Per $Z$ molto negativo la
+parte di diffusione domina e porta a $S_{t+\Delta t} < 0$. La soglia
+$z^*$ e la probabilità che un singolo passo dia un prezzo negativo
+dipendono fortemente da $\Delta t$:
+\begin{center}
+\small
+\input{figure/tab-cev-negativi}
+\end{center}
+Con passi grandi il fenomeno è frequente; con passi piccoli è
+rarissimo, ma su milioni di passi simulati, e vicino a $S = 0$ (dove la
+soglia $|z^*|$ si abbassa se $\beta < 1$), va comunque gestito.
+\end{esempio}
+
+\begin{correzione}[esempio dei prezzi negativi]
+Le slide affermano che il problema si avrebbe ``per $Z < -3$'' e che
+``si verificherebbe anche se $\beta = 1{,}1$ (modello log-normale)''.
+Due precisazioni:
+\begin{itemize}
+  \item il modello lognormale corrisponde a $\beta = 1$, non a
+        $\beta = 1{,}1$; il senso è che il problema si presenta anche
+        per il moto browniano geometrico discretizzato con Eulero
+        (con $\beta = 1$, $S_{t+\Delta t} < 0$ se
+        $Z < -(1 + r\Delta t)/(\sigma_0\sqrt{\Delta t})$), benché la
+        soluzione esatta sia sempre positiva;
+  \item la soglia $Z < -3$ è corretta solo per passi grandi
+        ($\Delta t \approx 0{,}5$ anni, vedi la tabella); con passi
+        piccoli la soglia è molto più negativa.
+\end{itemize}
+\end{correzione}
+
+% =====================================================================
+\section{Due rimedi}
+% =====================================================================
+
+\subsection{Il valore assoluto}
+
+Una soluzione pratica è calcolare prima il passo di Eulero, usando
+$|S_t|$ nel termine di diffusione,
+\[
+  S_{t+\Delta t} = S_t + r S_t\,\Delta t + \sigma_0 |S_t|^{\beta}\,\Delta W_t,
+\]
+e poi imporre
+\[
+  S_{t+\Delta t} \leftarrow |S_{t+\Delta t}| .
+\]
+Questo elimina completamente i valori negativi. Ma attenzione: non è una
+soluzione ``teorica''. Usare il valore assoluto
+\begin{itemize}
+  \item modifica la dinamica della SDE;
+  \item introduce un effetto di \emph{riflessione} in $S = 0$ non presente
+        nel modello;
+  \item può introdurre una distorsione (\emph{bias}), soprattutto vicino a
+        $S = 0$.
+\end{itemize}
+Tuttavia è molto semplice da implementare, evita interruzioni numeriche
+ed è spesso usato nelle simulazioni empiriche.
+
+\subsection{Lo schema logaritmico}
+
+In alternativa si usa la trasformazione nel rendimento logaritmico
+\[
+  y_t = \ln\frac{S_{t+\Delta t}}{S_t}.
+\]
+Abbiamo già visto (\cref{cap:probabilita}) che questa trasformazione,
+insieme al lemma di Itô, porta per il modello lognormale classico alla
+soluzione esatta
+\[
+  S_{t+\Delta t} = S_t\, e^{(r - \frac12\sigma^2)\Delta t + \sigma\sqrt{\Delta t}\,Z_t}.
+\]
+Nel modello CEV la volatilità è $\sigma = \sigma(S) = \sigma_0 S^{\beta-1}$:
+la si valuta all'inizio del passo, $\sigma(S_t)$, e si usa la stessa
+formula:
+
+\begin{formula}[Schema logaritmico per il CEV]
+\[
+  S_{t+\Delta t} = S_t \exp\!\left[\Bigl(r - \frac12\sigma_0^2 S_t^{2\beta - 2}\Bigr)\Delta t
+  + \sigma_0 S_t^{\beta - 1}\sqrt{\Delta t}\,Z_t\right],
+  \qquad Z_t \sim \Norm(0,1).
+\]
+Il prezzo simulato resta sempre positivo.
+\end{formula}
+
+\begin{approfondimento}[che cosa fa davvero lo schema logaritmico]
+Per Itô, con $\dd S = rS\,\dd t + \sigma_0 S^\beta\,\dd W$ e
+$f(S) = \ln S$:
+\[
+  \dd\ln S_t = \Bigl(r - \tfrac12\sigma_0^2 S_t^{2\beta - 2}\Bigr)\dd t
+  + \sigma_0 S_t^{\beta - 1}\,\dd W_t .
+\]
+Lo schema logaritmico è esattamente il metodo di Eulero--Maruyama
+applicato a $\ln S$, con i coefficienti congelati al valore di inizio
+passo. Per $\beta = 1$ i coefficienti sono costanti e lo schema è
+esatto; per $\beta \neq 1$ resta un errore di discretizzazione, che
+tende a zero con $\Delta t$, ma il prezzo non può mai diventare
+negativo.
+\end{approfondimento}
+
+\section{Simulazione delle traiettorie e prezzo Monte Carlo}
+
+Iterando lo schema scelto sui tempi $t_0, t_1, \dots, t_n = T$ si ottiene
+una traiettoria del processo (figura seguente). Ripetendo
+la simulazione $N_{MC}$ volte e calcolando il payoff di ciascuna
+traiettoria, il prezzo si stima come nel \cref{cap:black-scholes}:
+\[
+  D(0, S_0) \approx e^{-rT}\frac{1}{N_{MC}}\sum_{j=1}^{N_{MC}} \Payoff\bigl(S_T^{(j)}\bigr),
+\]
+dove $S_T^{(j)}$ è il valore finale della $j$-esima traiettoria simulata.
+A differenza del moto browniano geometrico, ora all'errore Monte Carlo
+($\propto 1/\sqrt{N_{MC}}$) si somma l'errore di discretizzazione
+temporale, che dipende da $\Delta t$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{cap6-cev-traiettorie}
+  \caption{Sei traiettorie del modello CEV con $S_0 = 100$, $r = 0{,}01$,
+  $\beta = 0{,}5$, $\sigma_0 = 3$ (così che $\sigma(100) = 0{,}3$), $T = 1$
+  e $25$ passi, generate con gli stessi numeri casuali $Z_t$ con i due
+  schemi.}
+  \label{fig:cev-traiettorie}
+\end{figure}
+
+\begin{esempio}[call nel modello CEV]
+Stessi parametri della figura, call con $E = 100$, $N_{MC} = 40\,000$
+traiettorie per ciascuna riga:
+\begin{center}
+\small
+\input{figure/tab-cev-mc}
+\end{center}
+Con questi parametri i prezzi negativi sono rari e i due schemi danno
+risultati molto vicini; le differenze fra le righe sono dello stesso
+ordine dell'errore standard Monte Carlo (circa $0{,}1$).
+\end{esempio}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+Domande per l'autoverifica, scritte per questa dispensa (non sono tratte
+da prove d'esame). Le soluzioni sono nell'\cref{app:soluzioni}.
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Un passo di Eulero--Maruyama per il CEV con $S_t = 100$,
+      $r = 0{,}01$, $\sigma_0 = 3$, $\beta = 0{,}5$, $\Delta t = 0{,}01$ e
+      $Z = -1$: quanto vale $S_{t+\Delta t}$?
+\item Stessi dati, ma con lo schema logaritmico.
+\item Perché il rimedio del valore assoluto introduce una distorsione?
+\item In quale caso lo schema logaritmico è esatto?
+\item Quali sono le due fonti di errore del prezzo Monte Carlo nel
+      modello CEV, e come si riducono?
+\end{enumerate}

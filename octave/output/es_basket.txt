@@ -1,0 +1,2 @@
+correlazione campionaria di Z: 0.4994
+prezzo = 9.7258, errore standard = 0.0148

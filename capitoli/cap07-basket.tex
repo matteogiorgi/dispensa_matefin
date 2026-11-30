@@ -1,0 +1,188 @@
+\chapter{Simulazione Monte Carlo di un'opzione basket}
+\label{cap:basket}
+
+Un'opzione \emph{basket} è scritta su un paniere di sottostanti. È il
+caso tipico in cui il metodo Monte Carlo è preferibile alle differenze
+finite (\cref{cap:differenze-finite}): basta simulare tutti i
+sottostanti alla scadenza. In questo capitolo consideriamo due
+sottostanti che seguono moti browniani geometrici correlati.
+
+% =====================================================================
+\section{Dinamica dei due sottostanti}
+% =====================================================================
+
+Sotto la misura neutrale al rischio:
+\[
+  \begin{cases}
+    \dd S_1(t) = r S_1(t)\,\dd t + \sigma_1 S_1(t)\,\dd W_1(t),\\
+    \dd S_2(t) = r S_2(t)\,\dd t + \sigma_2 S_2(t)\,\dd W_2(t),
+  \end{cases}
+\]
+dove $r$ è il tasso privo di rischio, $\sigma_1, \sigma_2$ sono le
+volatilità e $W_1, W_2$ sono processi di Wiener standard con
+correlazione $\rho$.
+
+% =====================================================================
+\section{Discretizzazione esatta}
+% =====================================================================
+
+Per il moto browniano geometrico la soluzione esatta della SDE
+(\cref{cap:probabilita}) permette di simulare il valore a scadenza
+\emph{senza errore di discretizzazione}, in un solo passo:
+
+\begin{formula}[Simulazione esatta dei due sottostanti]
+\[
+  S_1(T) = S_1(0)\,e^{(r - \frac12\sigma_1^2)T + \sigma_1\sqrt T\,Z_1},
+  \qquad
+  S_2(T) = S_2(0)\,e^{(r - \frac12\sigma_2^2)T + \sigma_2\sqrt T\,Z_2},
+\]
+con $Z_1, Z_2 \sim \Norm(0,1)$ \emph{correlate} con correlazione $\rho$.
+\end{formula}
+
+% =====================================================================
+\section{Generazione di normali correlate}
+% =====================================================================
+
+\subsection{La costruzione}
+
+Siano $X_1, X_2 \sim \Norm(0,1)$ \emph{indipendenti}. Poniamo
+
+\begin{formula}[Normali standard correlate]
+\[
+  Z_1 = X_1, \qquad Z_2 = \rho X_1 + \sqrt{1 - \rho^2}\,X_2 .
+\]
+In forma matriciale:
+\[
+  \begin{pmatrix} Z_1 \\ Z_2 \end{pmatrix}
+  = \begin{pmatrix} 1 & 0 \\ \rho & \sqrt{1 - \rho^2} \end{pmatrix}
+    \begin{pmatrix} X_1 \\ X_2 \end{pmatrix}.
+\]
+\end{formula}
+
+\subsection{La decomposizione di Cholesky}
+
+La matrice usata è la \emph{decomposizione di Cholesky} della matrice
+di correlazione dei due processi di Wiener,
+\[
+  R = \begin{pmatrix} 1 & \rho \\ \rho & 1 \end{pmatrix}:
+\]
+si cerca una matrice triangolare inferiore $L$ tale che $R = LL^\top$.
+Nel caso $2 \times 2$:
+\[
+  L = \begin{pmatrix} 1 & 0 \\ \rho & \sqrt{1 - \rho^2} \end{pmatrix},
+  \qquad
+  LL^\top = \begin{pmatrix} 1 & 0 \\ \rho & \sqrt{1 - \rho^2} \end{pmatrix}
+            \begin{pmatrix} 1 & \rho \\ 0 & \sqrt{1 - \rho^2} \end{pmatrix}
+          = \begin{pmatrix} 1 & \rho \\ \rho & \rho^2 + 1 - \rho^2 \end{pmatrix} = R .
+\]
+Generando $X_1, X_2$ normali standard indipendenti, il vettore
+$(Z_1, Z_2)^\top = L(X_1, X_2)^\top$ ha correlazione $\rho$.
+
+\begin{approfondimento}[come trovare $L$]
+Imponendo $LL^\top = R$ con
+$L = \begin{pmatrix} \ell_{11} & 0 \\ \ell_{21} & \ell_{22}\end{pmatrix}$:
+\[
+  \ell_{11}^2 = 1, \qquad \ell_{11}\ell_{21} = \rho, \qquad \ell_{21}^2 + \ell_{22}^2 = 1,
+\]
+da cui (scegliendo gli elementi diagonali positivi) $\ell_{11} = 1$,
+$\ell_{21} = \rho$, $\ell_{22} = \sqrt{1 - \rho^2}$. La stessa
+costruzione si generalizza a $n$ sottostanti: se $R$ è la matrice di
+correlazione $n \times n$ e $R = LL^\top$, allora $Z = LX$ con $X$
+vettore di normali standard indipendenti ha matrice di correlazione
+$\Ex[ZZ^\top] = L\,\Ex[XX^\top]L^\top = LL^\top = R$.
+\end{approfondimento}
+
+\subsection{Dimostrazione che \texorpdfstring{$\Corr(Z_1, Z_2) = \rho$}{Corr(Z1, Z2) = rho}}
+
+Le medie sono nulle: $\Ex[Z_1] = \Ex[Z_2] = 0$. Dato che
+$Z_1 Z_2 = \rho X_1^2 + \sqrt{1 - \rho^2}\,X_1X_2$,
+\[
+  \Cov(Z_1, Z_2) = \Ex[Z_1Z_2] - \Ex[Z_1]\Ex[Z_2]
+  = \rho\,\Ex[X_1^2] + \sqrt{1 - \rho^2}\,\Ex[X_1X_2] .
+\]
+Poiché $X_1$ e $X_2$ sono indipendenti con media nulla e varianza $1$:
+$\Ex[X_1^2] = 1$ e $\Ex[X_1X_2] = \Ex[X_1]\Ex[X_2] = 0$. Quindi
+$\Cov(Z_1, Z_2) = \rho$. Le varianze sono
+\[
+  \Var(Z_1) = 1, \qquad
+  \Var(Z_2) = \rho^2\Var(X_1) + (1 - \rho^2)\Var(X_2) = \rho^2 + 1 - \rho^2 = 1,
+\]
+quindi
+\[
+  \Corr(Z_1, Z_2) = \frac{\Cov(Z_1, Z_2)}{\sqrt{\Var(Z_1)\Var(Z_2)}} = \rho .
+\]
+Inoltre $Z_2$, combinazione lineare di normali indipendenti, è normale:
+$Z_2 \sim \Norm(0,1)$.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=0.95\linewidth]{cap7-correlate}
+  \caption{$1500$ coppie $(Z_1, Z_2)$ generate con la costruzione di
+  Cholesky per tre valori di $\rho$.}
+\end{figure}
+
+% =====================================================================
+\section{Valutazione Monte Carlo dell'opzione basket}
+% =====================================================================
+
+Consideriamo una call sul paniere:
+\[
+  \Payoff = \max\bigl(w_1 S_1(T) + w_2 S_2(T) - E,\ 0\bigr),
+\]
+dove i pesi $w_1, w_2$ hanno somma $1$ (per esempio $w_1 = 0{,}6$ e
+$w_2 = 0{,}4$). Per ogni simulazione $n = 1, \dots, N_{MC}$:
+\begin{enumerate}
+  \item si generano $X_1^{(n)}, X_2^{(n)}$ normali standard indipendenti;
+  \item si calcolano $Z_1^{(n)}, Z_2^{(n)}$ correlate;
+  \item si calcolano $S_1^{(n)}(T)$ e $S_2^{(n)}(T)$ con la formula
+        esatta;
+  \item si calcola il payoff.
+\end{enumerate}
+
+\begin{formula}[Prezzo Monte Carlo della call basket]
+\[
+  \text{Prezzo} \approx e^{-rT}\,\frac{1}{N_{MC}}\sum_{n=1}^{N_{MC}}
+  \max\bigl(w_1 S_1^{(n)}(T) + w_2 S_2^{(n)}(T) - E,\ 0\bigr).
+\]
+\end{formula}
+
+\begin{esempio}[una call basket]
+$S_1(0) = S_2(0) = 100$, $\sigma_1 = 0{,}2$, $\sigma_2 = 0{,}3$,
+$\rho = 0{,}5$, $r = 0{,}03$, $T = 1$, $E = 100$, $w_1 = 0{,}6$,
+$w_2 = 0{,}4$. Con $N_{MC} = 10^6$ simulazioni la stima è
+$\BKprezzo$, con errore standard $\BKse$ e intervallo di confidenza al
+95\% $[\BKlo;\ \BKhi]$.
+\end{esempio}
+
+\begin{approfondimento}[l'effetto della correlazione]
+Il paniere è tanto più volatile quanto più i due titoli sono correlati:
+la varianza istantanea del suo rendimento è circa
+$w_1^2\sigma_1^2 + w_2^2\sigma_2^2 + 2w_1w_2\rho\sigma_1\sigma_2$, che
+cresce con $\rho$. Come per una call su un solo titolo (Vega positivo),
+più volatilità significa prezzo più alto: il prezzo della call basket
+cresce con la correlazione. Con $\rho$ negativo i due titoli si
+compensano (\emph{diversificazione}) e l'opzione costa meno.
+\begin{center}
+\includegraphics[width=0.65\linewidth]{cap7-basket-rho}
+\end{center}
+\end{approfondimento}
+
+% =====================================================================
+\section*{Domande di verifica}
+\addcontentsline{toc}{section}{Domande di verifica}
+% =====================================================================
+
+Domande per l'autoverifica, scritte per questa dispensa (non sono tratte
+da prove d'esame). Le soluzioni sono nell'\cref{app:soluzioni}.
+
+\begin{enumerate}[label=\textbf{\thechapter.\arabic*}, leftmargin=2.6em]
+\item Con $\rho = -0{,}6$ e $X_1 = 1$, $X_2 = 0{,}5$, quanto valgono
+      $Z_1$ e $Z_2$?
+\item Verificare che $L = \begin{pmatrix}1 & 0\\ \rho & \sqrt{1-\rho^2}\end{pmatrix}$
+      soddisfa $LL^\top = R$. Che cosa succederebbe usando
+      $Z_2 = \rho X_1 + (1-\rho)X_2$?
+\item Come varia il prezzo di una call basket con la correlazione fra i
+      titoli, e perché?
+\item Perché per un'opzione su $10$ sottostanti si usa il metodo Monte
+      Carlo e non le differenze finite?
+\end{enumerate}
